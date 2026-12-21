@@ -122,6 +122,9 @@ button.small{padding:7px 12px;font-size:12.5px}
 #storyCard{animation:rise .45s ease}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #story{font-size:18px;line-height:1.95;margin:0}
+#story .story-title{display:block;font-size:21px;font-weight:700;line-height:1.4;margin:0 0 14px}
+#story p{margin:0 0 14px}
+#story p:last-child{margin-bottom:0}
 #story mark{background:linear-gradient(transparent 55%,var(--gold) 55%);color:#3a2c00;
   font-weight:600;padding:0 2px}
 #gate{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;
@@ -132,6 +135,9 @@ button.small{padding:7px 12px;font-size:12.5px}
 #quiz{font-family:system-ui,sans-serif}
 #quiz p{margin:16px 0 10px;font-weight:600;font-size:15.5px}
 #quiz button{margin:0 8px 8px 0}
+#quiz button.correct{background:var(--accent);color:#fff;border-color:var(--accent)}
+#quiz button.wrong{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c7}
+#quiz .feedback{font-weight:500;font-size:14px;margin:2px 0 14px;color:var(--muted)}
 </style></head><body>
 <div class="wrap">
 <header class="hero">
@@ -153,7 +159,7 @@ button.small{padding:7px 12px;font-size:12.5px}
 <div class="card"><h2><span class="num">2</span>Word bank <span id="count"></span></h2><ul id="bank"></ul>
 <div class="actions"><button id="gen">Generate a new story</button> <button class="ghost" id="next">I understand this — next passage</button></div></div>
 
-<div class="card" id="storyCard" style="display:none"><h2><span class="num">3</span>Your words, reborn</h2><p id="story"></p>
+<div class="card" id="storyCard" style="display:none"><h2><span class="num">3</span>Your words, reborn</h2><div id="story"></div>
 <h3>Quality gate</h3><ul id="gate"></ul><h3>Check yourself</h3><div id="quiz"></div></div>
 </div>
 <div id="pop" role="dialog" aria-hidden="true"></div>
@@ -237,32 +243,77 @@ $("next").onclick=()=>show("Next passage would load here with fresh target words
 // Story generation goes through the server proxy (/word-rebirth/api/story);
 // the API key lives only on the server, never in this file.
 const MOCK=`Maya ran a tiny bakery near the station. When flour prices rose, she added a small charge for paper bags, and the charge surprised nobody. Some regulars were reluctant to bring their own bags, and one old man was reluctant to change any habit at all. So Maya decided to allocate the bag money to a free-bread shelf, and to allocate Saturday mornings to teaching kids to bake. Change, she knew, was inevitable; rent rises were inevitable too. Then she noticed a subtle shift: people lingered longer, and the subtle smell of warm bread did the advertising for her.`;
-const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function renderStory(text,counts,gatePassed,note){
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// The model sometimes emits markdown (**bold**, # headings) despite the
+// prompt; strip it here too so asterisks never reach the reader.
+const stripMd=s=>String(s||"").replace(/\*\*(.+?)\*\*/gs,"$1")
+ .replace(/(?<!\w)\*([^*\n]+)\*(?!\w)/g,"$1")
+ .replace(/\*\*/g,"").replace(/__/g,"")
+ .replace(/^\s{0,3}#{1,6}\s+/gm,"").trim();
+let quizState=[];
+function renderStory(text,counts,gatePassed,note,questions){
  $("storyCard").style.display="block";
  const words=Object.keys(counts);
- let html=esc(text);
- if(words.length)html=html.replace(new RegExp("\\b("+words.join("|")+")\\b","gi"),"<mark>$1</mark>");
- $("story").innerHTML=html.replace(/\n/g,"<br>");
+ const clean=stripMd(text);
+ const paras=clean.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+ // A short first line with no sentence end is the title.
+ let title="";
+ if(paras.length>1&&paras[0].length<=80&&!/[.!?]$/.test(paras[0])&&!paras[0].includes("\n"))
+  title=paras.shift();
+ else if(paras.length&&paras[0].includes("\n")){
+  const first=paras[0].split("\n")[0].trim();
+  if(first.length<=80&&!/[.!?]$/.test(first)){
+   title=first;paras[0]=paras[0].slice(paras[0].indexOf("\n")+1).trim();}}
+ const mark=t=>{let h=esc(t);
+  if(words.length)h=h.replace(new RegExp("\\b("+words.join("|")+")\\b","gi"),"<mark>$1</mark>");
+  return h.replace(/\n/g,"<br>");};
+ $("story").innerHTML=(title?`<span class="story-title">${mark(title)}</span>`:"")
+  +paras.map(p=>`<p>${mark(p)}</p>`).join("");
  $("gate").innerHTML=words.map(w=>{const n=counts[w]||0;
   return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2)${DICT[w]?`, sense: ${DICT[w].sense}`:""}</li>`;}).join("")
-  +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ Quality gate passed":"✗ Quality gate not fully passed — shown honestly, try generating again"}</li>`
+  +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ Quality gate passed":"✗ Quality gate not fully passed after retries — shown honestly, try generating again"}</li>`
   +(note?`<li>${esc(note)}</li>`:"");
- $("quiz").innerHTML=`<p>Why did Maya add the charge?</p>`+
-  ["To punish customers","Because flour cost more","To close the shop"].map((o,i)=>
-  `<button class="ghost" onclick="answer(${i===1},'subtle')">${o}</button>`).join(" ")+
-  `<p class="hint">Demo wiring: a wrong answer flags <b>subtle</b> to return first in the next story.</p>`;
+ renderQuiz(questions);
  if($("storyCard").scrollIntoView)setTimeout(()=>$("storyCard").scrollIntoView({behavior:"smooth",block:"start"}),60);}
+function renderQuiz(questions){
+ // Real questions from the proxy; generic self-check only as fallback,
+ // with no names from any particular story.
+ const qs=(Array.isArray(questions)?questions:[])
+  .filter(q=>q&&q.question&&Array.isArray(q.options)&&q.options.length>=2);
+ quizState=qs.length?qs:[{question:"How well did you understand the story?",
+   options:["I understood it","I missed some words"],answer_index:0,word:null,fallback:true}];
+ $("quiz").innerHTML=quizState.map((q,qi)=>
+  `<p>${esc(stripMd(q.question))}</p><div>`+
+  q.options.map((o,oi)=>`<button class="ghost" data-q="${qi}" data-o="${oi}">${esc(stripMd(o))}</button>`).join(" ")+
+  `</div><p class="feedback" id="fb-${qi}"></p>`).join("")
+  +(qs.length?"":`<p class="hint">Self-check fallback: the story's questions could not be read this time.</p>`);
+ $("quiz").querySelectorAll("button[data-q]").forEach(btn=>btn.onclick=()=>{
+  const q=quizState[+btn.dataset.q],oi=+btn.dataset.o;
+  const known=q.answer_index!=null&&q.answer_index>=0;
+  const ok=known?oi===q.answer_index:oi===0;
+  btn.classList.add(ok?"correct":"wrong");
+  const fb=$("fb-"+btn.dataset.q);
+  if(ok){fb.textContent=q.fallback?"Good — words you know sink down the list.":
+    "Correct. Words you know sink down the list; only missed words jump the queue.";}
+  else if(q.word&&bank.some(b=>b.word===q.word)){
+   const b=bank.find(x=>x.word===q.word);b.wrong++;b.priority=9;save();
+   fb.textContent=`Not quite. "${q.word}" is now first in line — it will return in a different scene.`;}
+  else fb.textContent=q.fallback?
+   "That's fine — generate another story and the words will come back in a new scene.":
+   "Not quite — the missed word will return first in the next story.";});}
 function mockStory(){
  const counts={};Object.keys(DICT).forEach(w=>counts[w]=(MOCK.match(new RegExp("\\b"+w+"\\b","gi"))||[]).length);
- renderStory(MOCK,counts,true,"Demo story (offline fallback) · New scene: bakery, not the print shop");}
+ renderStory(MOCK,counts,true,"Demo story (offline fallback) · New scene: bakery, not the print shop",
+  [{question:"Why did Maya add the charge?",
+    options:["To punish customers","Because flour cost more","To close the shop"],
+    answer_index:1,word:"subtle"}]);}
 window.mockStory=mockStory;
 $("gen").onclick=async()=>{
  if(!bank.length)return show("Save a word first.");
  const btn=$("gen"),label=btn.textContent;
  btn.disabled=true;btn.textContent="Generating…";
  try{
-  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),150000);
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
   const r=await fetch("/word-rebirth/api/story",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
    body:JSON.stringify({words:bank.map(b=>({word:b.word,sense:b.sense}))})});
@@ -270,7 +321,8 @@ $("gen").onclick=async()=>{
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
   renderStory(data.story,data.counts||{},!!data.gate_passed,
-   data.seconds?`Generated in ${data.seconds}s · B2 vocabulary`:"");
+   data.seconds?`Generated in ${data.seconds}s${data.attempts>1?` (${data.attempts} attempts)`:""} · B2 vocabulary`:"",
+   data.questions);
  }catch(e){
   show("Story generation isn't available right now ("+e.message+"). Please try again in a moment.");
   $("storyCard").style.display="block";
