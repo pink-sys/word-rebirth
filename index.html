@@ -57,6 +57,9 @@ h1 .zh{white-space:nowrap}
   -webkit-user-select:none!important;user-select:none!important;
   -webkit-touch-callout:none!important}
 .sent{border-radius:6px;transition:background .3s ease}
+.sent.reading{background:#d9ecdf;box-shadow:0 0 0 3px #d9ecdf}
+.read-listen-row{margin:0 0 14px}
+.read-listen-row button{padding:9px 16px;font-size:13.5px}
 .sent:hover{background:#f1f6f3}
 .word{cursor:pointer;transition:background .25s,color .25s;
   padding:0 1px;border-radius:4px}
@@ -289,11 +292,15 @@ button.small{padding:7px 12px;font-size:12.5px}
 </section>
 
 <section class="view" id="view-read">
-<div class="card" id="passageCard"><h2>Today's passage <span id="passageName"></span></h2><p id="passage"></p>
+<div class="card" id="passageCard"><h2>Today's passage <span id="passageName"></span></h2>
+<div class="read-listen-row"><button class="ghost" id="listenPassage" type="button">🔊 Listen to full text</button></div>
+<p id="passage"></p>
 <p class="hint" id="passageHint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
 <div class="actions"><button class="gen-btn" id="genRead">Generate a new story</button> <button class="ghost" id="next">I understand this — next passage</button></div></div>
 
-<div class="card" id="storyCard" style="display:none"><h2>Your words, reborn</h2><div id="story"></div>
+<div class="card" id="storyCard" style="display:none"><h2>Your words, reborn</h2>
+<div class="read-listen-row"><button class="ghost" id="listenStory" type="button">🔊 Listen to full text</button></div>
+<div id="story"></div>
 <p class="hint" id="storyHint">Tap any word in the story to see what it means here; long-press a sentence for its translation.</p>
 <div id="gateWrap"><button id="gateToggle" aria-expanded="false"></button><ul id="gate"></ul></div>
 <h3>Check yourself</h3><div id="quiz"></div>
@@ -441,6 +448,7 @@ let passageIdx=Math.min(PASSAGES.length-1,
  Math.max(0,+localStorage.getItem("wr-passage")||0));
 let DICT,LOCAL,SENTENCES;
 function setPassage(i){
+ stopFullRead();
  passageIdx=((i%PASSAGES.length)+PASSAGES.length)%PASSAGES.length;
  const p=PASSAGES[passageIdx];
  DICT=p.dict;LOCAL=p.local;SENTENCES=p.sentences;
@@ -525,7 +533,7 @@ function persistHistory(){
   history=history.slice(0,Math.ceil(history.length/2));
   try{localStorage.setItem("wr-history",JSON.stringify(history));}catch(e2){}}}
 function showView(name){
- hidePop();
+ stopFullRead();hidePop();
  document.querySelectorAll(".view").forEach(v=>
   v.classList.toggle("active",v.id==="view-"+name));
  document.querySelectorAll("#bottomNav button").forEach(b=>
@@ -654,8 +662,24 @@ function speakLocal(text){
  }catch(e){return false;}}
 const audioCache=new Map(); // text -> object URL, per session
 let currentAudio=null;
+async function ttsUrl(text){
+ let url=audioCache.get(text);
+ if(url)return url;
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
+ try{
+  const r=await fetch("/word-rebirth/api/tts",{method:"POST",
+   headers:{"Content-Type":"application/json"},signal:ctl.signal,
+   body:JSON.stringify({text:text})});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const blob=await r.blob();
+  if(!blob.size)throw new Error("empty audio");
+  url=URL.createObjectURL(blob);
+  audioCache.set(text,url);
+  return url;
+ }finally{clearTimeout(timer);}}
 async function speak(text,btn){
  if(!text)return;
+ stopFullRead();
  const label=btn?btn.textContent:"";
  if(btn){btn.disabled=true;btn.textContent="🔊 …";}
  try{
@@ -664,25 +688,102 @@ async function speak(text,btn){
   // Create the Audio element inside the tap gesture; some mobile
   // browsers refuse play() after an awaited fetch otherwise.
   const audio=new Audio();currentAudio=audio;
-  let url=audioCache.get(text);
-  if(!url){
-   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
-   const r=await fetch("/word-rebirth/api/tts",{method:"POST",
-    headers:{"Content-Type":"application/json"},signal:ctl.signal,
-    body:JSON.stringify({text:text})});
-   clearTimeout(timer);
-   if(!r.ok)throw new Error("HTTP "+r.status);
-   const blob=await r.blob();
-   if(!blob.size)throw new Error("empty audio");
-   url=URL.createObjectURL(blob);
-   audioCache.set(text,url);}
-  audio.src=url;
+  audio.src=await ttsUrl(text);
   await audio.play();
  }catch(e){
   if(!speakLocal(text))
    show("Couldn't play the pronunciation just now — check your connection and tap Listen again.");
  }finally{
   if(btn){btn.disabled=false;btn.textContent=label;}}}
+
+// Full-text reading: sentence by sentence through the same server
+// TTS (disk-cached server-side, object-URL cached here), highlighting
+// the sentence being read. The button toggles to Stop; switching
+// views, passages or stories stops playback (see stopFullRead calls).
+let fullRead={active:false,token:0,audio:null,resolve:null};
+function stopFullRead(){
+ if(!fullRead.active)return;
+ fullRead.active=false;fullRead.token++;
+ if(fullRead.audio){try{fullRead.audio.pause();}catch(e){}}
+ if(canSpeak)speechSynthesis.cancel();
+ document.querySelectorAll(".sent.reading")
+  .forEach(el=>el.classList.remove("reading"));
+ ["listenPassage","listenStory"].forEach(id=>{
+  const b=$(id);if(b)b.textContent="🔊 Listen to full text";});
+ const r=fullRead.resolve;fullRead.resolve=null;
+ if(r)r();}
+function ttsChunks(text){ // proxy caps text at 500 chars
+ if(text.length<=450)return[text];
+ const parts=text.match(/[^,;:]+[,;:]?\s*/g)||[text],out=[];let cur="";
+ for(const part of parts){
+  if(cur&&cur.length+part.length>450){out.push(cur.trim());cur="";}
+  cur+=part;}
+ if(cur.trim())out.push(cur.trim());
+ return out.length?out:[text.slice(0,450)];}
+function speakLocalAndWait(text){
+ return new Promise((resolve,reject)=>{
+  if(!canSpeak)return reject(new Error("no local TTS"));
+  try{
+   if(!enVoice)pickVoice();
+   const u=new SpeechSynthesisUtterance(text);
+   u.lang=(enVoice&&enVoice.lang)||"en-US";
+   if(enVoice)u.voice=enVoice;
+   u.rate=0.9;
+   u.onend=()=>resolve();u.onerror=()=>reject(new Error("local TTS failed"));
+   fullRead.resolve=resolve; // Stop also ends the wait
+   speechSynthesis.speak(u);
+  }catch(e){reject(e);}});}
+async function playChunk(text,audio,token,prefetch){
+ try{
+  audio.src=await (prefetch||ttsUrl(text));
+ }catch(e){
+  if(token!==fullRead.token)return;
+  await speakLocalAndWait(text);return;}
+ if(token!==fullRead.token)return;
+ await new Promise((resolve,reject)=>{
+  fullRead.resolve=resolve;
+  audio.onended=()=>resolve();
+  audio.onerror=()=>reject(new Error("audio failed"));
+  audio.play().catch(reject);});}
+async function startFullRead(rootId,btn){
+ if(fullRead.active)return stopFullRead();
+ const root=$(rootId);
+ const sents=[...root.querySelectorAll(".sent")]
+  .filter(el=>(el.dataset.en||"").trim());
+ if(!sents.length)return show("Nothing to read aloud here yet.");
+ hidePop();
+ if(currentAudio){currentAudio.pause();currentAudio=null;}
+ if(canSpeak)speechSynthesis.cancel();
+ const token=++fullRead.token;
+ fullRead.active=true;
+ // One Audio element created in the tap gesture, reused per sentence.
+ const audio=new Audio();fullRead.audio=audio;currentAudio=audio;
+ btn.textContent="⏹ Stop";
+ const queue=[];
+ sents.forEach(el=>ttsChunks(el.dataset.en.trim())
+  .forEach(text=>queue.push({el,text})));
+ try{
+  let prefetch=ttsUrl(queue[0].text).catch(()=>null);
+  for(let i=0;i<queue.length;i++){
+   if(token!==fullRead.token||!fullRead.active)return;
+   const {el,text}=queue[i];
+   document.querySelectorAll(".sent.reading")
+    .forEach(x=>x.classList.remove("reading"));
+   el.classList.add("reading");
+   const r=el.getBoundingClientRect();
+   if(r.top<70||r.bottom>window.innerHeight-90)
+    el.scrollIntoView({block:"center",behavior:"smooth"});
+   const cur=prefetch;
+   prefetch=i+1<queue.length
+    ?ttsUrl(queue[i+1].text).catch(()=>null):null;
+   await playChunk(text,audio,token,cur.then(u=>{
+    if(!u)throw new Error("TTS failed");return u;}));
+  }
+ }catch(e){
+  if(token===fullRead.token)
+   show("Couldn't read the full text just now — check your connection and tap Listen again.");
+ }finally{
+  if(token===fullRead.token)stopFullRead();}}
 const listenBtnHtml=label=>
  `<button id="popListen" class="ghost small listen" type="button">${label}</button>`;
 function bindPopListen(text){
@@ -873,6 +974,7 @@ const stripMd=s=>String(s||"").replace(/\*\*(.+?)\*\*/gs,"$1")
  .replace(/^\s{0,3}#{1,6}\s+/gm,"").trim();
 let quizState=[];
 function renderStory(text,counts,gatePassed,note,questions){
+ stopFullRead();
  hasStory=true;
  const words=Object.keys(counts);
  const clean=stripMd(text);
@@ -958,6 +1060,7 @@ function mockStory(){
     answer_index:1,word:"subtle"}]);}
 window.mockStory=mockStory;
 async function generateStory(){
+ stopFullRead();
  const learning=learningWords(),pool=storyPool();
  if(!pool.length)return show(bank.length?
   "All your words have graduated 🎓 — read a passage and tap new words to keep going.":
@@ -1000,6 +1103,8 @@ async function generateStory(){
  }finally{btns.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}}
 document.querySelectorAll(".gen-btn").forEach(b=>b.onclick=generateStory);
 $("nextPassageBtn").onclick=nextPassage;
+$("listenPassage").onclick=e=>startFullRead("passage",e.currentTarget);
+$("listenStory").onclick=e=>startFullRead("story",e.currentTarget);
 $("reviewBtn").onclick=()=>showView("words");
 document.querySelectorAll("#bottomNav button").forEach(b=>
  b.onclick=()=>showView(b.dataset.view));
