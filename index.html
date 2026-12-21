@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Rebirth — 生词重生</title>
+<style>
+:root{
+  --paper:#f7f3ea; --card:#fffdf8; --ink:#1f2a33; --muted:#6b7280;
+  --line:#e4dccb; --accent:#1f6f5c; --accent-2:#e2f1ea;
+  --gold:#ffd66b; --good:#18733c; --bad:#b33; --bad-bg:#fdeaea;
+  --radius:20px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink); line-height:1.75;
+  font-family:Georgia,"Times New Roman","Noto Serif SC",serif;
+  background:
+    radial-gradient(1200px 500px at 110% -10%, #dff3ea 0%, transparent 60%),
+    radial-gradient(900px 400px at -20% 30%, #fdecc8 0%, transparent 55%),
+    var(--paper);
+  min-height:100vh;
+}
+.wrap{max-width:780px;margin:0 auto;padding:28px 18px 60px}
+
+/* header */
+header.hero{padding:8px 4px 6px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 system-ui,sans-serif;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--accent);
+  background:var(--accent-2);padding:7px 12px;border-radius:999px}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 4px rgba(31,111,92,.15)}
+h1{font-size:clamp(26px,5.2vw,42px);line-height:1.15;margin:14px 0 4px;letter-spacing:-.01em}
+h1 .zh{white-space:nowrap}
+.sub{color:var(--muted);margin:6px 0 0;font-size:16px;max-width:56ch}
+
+/* loop strip */
+.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0 4px}
+.step{background:rgba(255,253,248,.75);border:1px solid var(--line);border-radius:14px;
+  padding:10px 12px;font:600 13px/1.35 system-ui,sans-serif;color:var(--ink)}
+.step span{display:block;font:500 11px/1 system-ui,sans-serif;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+@media(max-width:560px){.loop{grid-template-columns:repeat(2,1fr)}}
+
+/* cards */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:24px 22px;margin:20px 0;box-shadow:0 1px 0 #fff inset,0 12px 30px -18px rgba(31,42,51,.25);
+}
+.card h2{margin:0 0 14px;font-size:20px;display:flex;align-items:center;gap:10px}
+.card h2 .num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--accent);color:#fff;font:700 13px/1 system-ui,sans-serif}
+.card h3{font-size:15px;margin:22px 0 8px;letter-spacing:.02em;color:#374151;
+  font-family:system-ui,sans-serif}
+
+/* passage */
+#passage{font-size:19px;line-height:1.95;margin:0 0 8px;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#passage .sent,#passage .word{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sent{border-radius:6px;transition:background .3s ease}
+.sent:hover{background:#f1f6f3}
+.word{cursor:pointer;border-bottom:1.5px dotted #9aa8b5;transition:background .25s,color .25s;
+  padding:0 2px;border-radius:4px}
+.word:hover{background:#e6f2ec;border-bottom-color:var(--accent)}
+.word.saved{background:linear-gradient(transparent 58%,var(--gold) 58%);border-bottom-color:transparent;
+  color:#3a2c00;font-weight:600}
+.word.saved:hover{background:var(--gold)}
+.hint{color:var(--muted);font-size:13.5px;font-family:system-ui,sans-serif;margin:12px 0 0}
+
+/* sheet */
+#sheet{white-space:pre-wrap;background:#eef5f8;border-left:4px solid #3b82c4;
+  border-radius:12px;padding:14px 16px;margin-top:14px;display:none;
+  font-family:system-ui,sans-serif;font-size:14.5px;line-height:1.7;animation:pop .22s ease}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* word popover */
+#pop{position:fixed;z-index:50;display:none;width:max-content;max-width:min(280px,calc(100vw - 20px));
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px;
+  box-shadow:0 18px 40px -14px rgba(31,42,51,.35),0 2px 8px rgba(31,42,51,.08);
+  font-family:system-ui,sans-serif;line-height:1.55;animation:pop .18s ease}
+#pop::before{content:"";position:absolute;left:var(--arrow-left,50%);top:-7px;width:12px;height:12px;
+  background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);
+  transform:translateX(-50%) rotate(45deg)}
+#pop.above::before{top:auto;bottom:-7px;transform:translateX(-50%) rotate(225deg)}
+#pop .pop-word{font-family:Georgia,"Times New Roman","Noto Serif SC",serif;font-size:20px;font-weight:700}
+#pop .pop-pos{color:var(--accent);font-size:13px;font-weight:600;margin-left:6px}
+#pop .pop-sense{margin-top:2px;font-size:14.5px}
+#pop .pop-zh{margin-top:2px;font-size:15px;color:#374151}
+#pop .pop-locked{margin-top:8px;background:var(--accent-2);color:var(--accent);border-radius:9px;
+  padding:6px 9px;font-size:12.5px;font-weight:600}
+#pop .pop-saved{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:12.5px}
+#pop.wide{max-width:min(340px,calc(100vw - 20px))}
+#pop .pop-title{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent);
+  text-transform:uppercase;margin-bottom:5px}
+#pop .pop-translation{font-size:15.5px;line-height:1.7;color:#374151}
+
+/* word bank */
+#count{color:var(--muted);font:600 14px/1 system-ui,sans-serif}
+#bank{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+#bank li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+  background:#faf7f0;border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+#bank li b{font-size:17px}
+#bank li .zh{color:#4b5563}
+.tag{display:inline-block;background:#ffe9e9;color:#933;border-radius:999px;padding:2px 10px;
+  font:600 12px/1.5 system-ui,sans-serif}
+#bank li .know{margin-left:auto}
+#bank li.empty{justify-content:center;color:var(--muted);border-style:dashed;background:transparent}
+
+/* buttons */
+button{font:600 14px/1 system-ui,sans-serif;padding:11px 18px;border-radius:999px;
+  border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;
+  transition:transform .12s,box-shadow .12s,background .2s}
+button:hover{background:#195a4b;box-shadow:0 8px 18px -10px rgba(31,111,92,.7)}
+button:active{transform:translateY(1px)}
+button.ghost{background:#fff;color:var(--accent)}
+button.ghost:hover{background:var(--accent-2)}
+button.small{padding:7px 12px;font-size:12.5px}
+#bank li .know{padding:6px 12px;font-size:12.5px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+
+/* story */
+#storyCard{animation:rise .45s ease}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#story{font-size:18px;line-height:1.95;margin:0}
+#story mark{background:linear-gradient(transparent 55%,var(--gold) 55%);color:#3a2c00;
+  font-weight:600;padding:0 2px}
+#gate{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;
+  font-family:system-ui,sans-serif;font-size:14px}
+#gate li{padding:8px 12px;border-radius:10px;background:#f4f7f5;border:1px solid #dfe9e3}
+#gate li.ok{color:var(--good)}
+#gate li.bad{color:var(--bad);background:var(--bad-bg);border-color:#f3c7c7}
+#quiz{font-family:system-ui,sans-serif}
+#quiz p{margin:16px 0 10px;font-weight:600;font-size:15.5px}
+#quiz button{margin:0 8px 8px 0}
+</style></head><body>
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">ForgeHacks · Dec 2026 · AI + Education</div>
+  <h1>Word Rebirth <span class="zh">生词重生</span></h1>
+  <p class="sub">Tap a word while reading. It comes back in a new story — sense locked, quality gate visible.</p>
+  <div class="loop">
+    <div class="step"><span>01</span>Read &amp; tap a word</div>
+    <div class="step"><span>02</span>Sense gets locked</div>
+    <div class="step"><span>03</span>Reborn in a new scene</div>
+    <div class="step"><span>04</span>Missed words hurry back</div>
+  </div>
+</header>
+
+<div class="card"><h2><span class="num">1</span>Today's passage</h2><p id="passage"></p>
+<p class="hint">Tap a word to save it with its sense in this sentence. Long-press a sentence for its translation.</p>
+<div id="sheet"></div></div>
+
+<div class="card"><h2><span class="num">2</span>Word bank <span id="count"></span></h2><ul id="bank"></ul>
+<div class="actions"><button id="gen">Generate a new story</button> <button class="ghost" id="next">I understand this — next passage</button></div></div>
+
+<div class="card" id="storyCard" style="display:none"><h2><span class="num">3</span>Your words, reborn</h2><p id="story"></p>
+<h3>Quality gate</h3><ul id="gate"></ul><h3>Check yourself</h3><div id="quiz"></div></div>
+</div>
+<div id="pop" role="dialog" aria-hidden="true"></div>
+
+<script>
+const DICT={
+ charge:{pos:"n.",sense:"a fee or price",zh:"收费、费用",locked:"NOT electricity, NOT an accusation"},
+ reluctant:{pos:"adj.",sense:"unwilling",zh:"不情愿的"},
+ allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出"},
+ inevitable:{pos:"adj.",sense:"certain to happen",zh:"不可避免的"},
+ subtle:{pos:"adj.",sense:"not obvious, delicate",zh:"微妙的、不易察觉的"}};
+const SENTENCES=[
+ {en:"The campus print shop used to be free for students, but last month it introduced a small charge for every page.",zh:"校园打印店以前对学生免费，但上个月开始每页收取一小笔费用。"},
+ {en:"Many students were reluctant to pay at first, so the library decided to allocate a monthly printing budget to each class.",zh:"起初很多学生不愿意付费，于是图书馆决定给每个班级分配每月的打印预算。"},
+ {en:"The change felt inevitable: paper and ink cost more every year, and the old machines broke down almost every week.",zh:"这一变化似乎不可避免：纸和墨每年都更贵，老机器几乎每周都出故障。"},
+ {en:"Still, a subtle problem remained.",zh:"不过，一个不易察觉的问题仍然存在。"},
+ {en:"Students who printed only a few pages each month ended up paying the same as those who printed hundreds, and nobody had noticed until the first bills arrived.",zh:"每月只打印几页的学生，最后付的钱和打印几百页的一样多，直到第一批账单寄到，才有人注意到。"}];
+let bank=JSON.parse(localStorage.getItem("wr-bank")||"[]");
+let suppressClickUntil=0;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("wr-bank",JSON.stringify(bank));renderBank();}
+function renderPassage(){
+ $("passage").innerHTML=SENTENCES.map((s,i)=>`<span class="sent" data-i="${i}">`+
+  s.en.split(/(\s+)/).map(tok=>{const w=tok.toLowerCase().replace(/[^a-z]/g,"");
+   return DICT[w]?`<span class="word ${bank.some(b=>b.word===w)?"saved":""}" data-w="${w}" data-s="${i}">${tok}</span>`:tok;}).join("")+"</span>").join(" ");
+ document.querySelectorAll(".word").forEach(el=>el.onclick=e=>{e.stopPropagation();
+  if(Date.now()<suppressClickUntil)return;tapWord(el.dataset.w,+el.dataset.s,el);});
+ document.querySelectorAll(".sent").forEach(el=>{let t,fired=false;
+  const start=e=>{const x=e.clientX;fired=false;t=setTimeout(()=>{fired=true;
+   suppressClickUntil=Infinity;showSentencePop(+el.dataset.i,el,x);},550);};
+  const end=()=>{clearTimeout(t);if(fired)suppressClickUntil=Date.now()+700;};
+  el.addEventListener("pointerdown",start);
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,end));});
+}
+function show(t){$("sheet").style.display="block";$("sheet").textContent=t;}
+function hidePop(){$("pop").style.display="none";$("pop").setAttribute("aria-hidden","true");}
+function placePop(el,anchorX){
+ const pop=$("pop");
+ pop.style.display="block";pop.setAttribute("aria-hidden","false");
+ const r=el.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight,margin=10;
+ const ax=anchorX==null?r.left+r.width/2:anchorX;
+ const left=Math.max(margin,Math.min(ax-pw/2,window.innerWidth-pw-margin));
+ let top=r.bottom+10,above=false;
+ if(top+ph>window.innerHeight-margin&&r.top-ph-10>=margin){top=r.top-ph-10;above=true;}
+ pop.style.left=left+"px";pop.style.top=top+"px";
+ pop.classList.toggle("above",above);
+ pop.style.setProperty("--arrow-left",Math.max(18,Math.min(ax-left,pw-18))+"px");
+}
+function showPop(w,d,el,already){
+ const pop=$("pop");pop.classList.remove("wide");
+ pop.innerHTML=`<div><span class="pop-word">${w}</span><span class="pop-pos">${d.pos}</span></div>`+
+  `<div class="pop-sense">${d.sense}</div><div class="pop-zh">${d.zh}</div>`+
+  (d.locked?`<div class="pop-locked">Sense locked: ${d.locked}</div>`:"")+
+  `<div class="pop-saved">${already?"Already in your word bank ✓":"Saved to your word bank ✓"}</div>`;
+ placePop(el);
+}
+function showSentencePop(i,el,x){
+ const pop=$("pop");pop.classList.add("wide");
+ pop.innerHTML=`<div class="pop-title">整句翻译</div>`+
+  `<div class="pop-translation">${SENTENCES[i].zh}</div>`;
+ placePop(el,x);
+}
+document.addEventListener("click",e=>{
+ if(Date.now()<suppressClickUntil)return;
+ if(!$("pop").contains(e.target))hidePop();});
+$("pop").addEventListener("click",e=>e.stopPropagation());
+window.addEventListener("scroll",hidePop,{passive:true});
+window.addEventListener("resize",hidePop);
+function tapWord(w,si,el){const d=DICT[w];
+ const already=bank.some(b=>b.word===w);
+ if(!already)bank.push({word:w,sense:d.sense,zh:d.zh,context:SENTENCES[si].en,priority:1,wrong:0,known:0});
+ showPop(w,d,el,already);
+ save();renderPassage();}
+function renderBank(){$("count").textContent=`(${bank.length})`;
+ $("bank").innerHTML=bank.slice().sort((a,b)=>b.priority-a.priority).map(b=>
+  `<li><b>${b.word}</b> <span class="zh">${b.zh}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
+   <button class="ghost know" onclick="know('${b.word}')">I know this now</button></li>`).join("")||'<li class="empty">No words yet — tap one above.</li>';}
+window.know=w=>{const b=bank.find(x=>x.word===w);b.known++;b.priority=Math.max(0,b.priority-1);
+ show(b.known>=3?`"${w}" graduated — three good rounds, it leaves the rotation.`:`"${w}" deprioritised: longer interval before it returns.`);save();};
+$("next").onclick=()=>show("Next passage would load here with fresh target words. (Day-1 skeleton: one passage.)");
+// Day-1 mock story: proves the loop + quality gate before the API proxy is wired.
+// Replace generate() with a fetch to /api/story (see server/proxy.py) — never put a key in this file.
+const MOCK=`Maya ran a tiny bakery near the station. When flour prices rose, she added a small charge for paper bags, and the charge surprised nobody. Some regulars were reluctant to bring their own bags, and one old man was reluctant to change any habit at all. So Maya decided to allocate the bag money to a free-bread shelf, and to allocate Saturday mornings to teaching kids to bake. Change, she knew, was inevitable; rent rises were inevitable too. Then she noticed a subtle shift: people lingered longer, and the subtle smell of warm bread did the advertising for her.`;
+$("gen").onclick=()=>{
+ const words=bank.map(b=>b.word); if(!words.length)return show("Save a word first.");
+ $("storyCard").style.display="block";
+ $("story").innerHTML=MOCK.replace(new RegExp("\\b("+Object.keys(DICT).join("|")+")\\b","gi"),"<mark>$1</mark>");
+ $("gate").innerHTML=Object.keys(DICT).map(w=>{const n=(MOCK.match(new RegExp("\\b"+w+"\\b","gi"))||[]).length;
+  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2), sense: ${DICT[w].sense}</li>`;}).join("")
+  +`<li class="ok">✓ New scene (bakery, not the print shop) · B2 vocabulary</li>`;
+ $("quiz").innerHTML=`<p>Why did Maya add the charge?</p>`+
+  ["To punish customers","Because flour cost more","To close the shop"].map((o,i)=>
+  `<button class="ghost" onclick="answer(${i===1},'subtle')">${o}</button>`).join(" ")+
+  `<p class="hint">Demo wiring: a wrong answer flags <b>subtle</b> to return first in the next story.</p>`;
+ if($("storyCard").scrollIntoView)setTimeout(()=>$("storyCard").scrollIntoView({behavior:"smooth",block:"start"}),60);};
+window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w);
+ if(b&&!ok){b.wrong++;b.priority=9;show(`Not quite. "${w}" is now first in line — it will return in a different scene.`);}
+ else show("Correct. Words you know sink down the list; only missed words jump the queue.");save();};
+$("passage").addEventListener("contextmenu",e=>e.preventDefault());
+renderPassage();renderBank();
+</script></body></html>
