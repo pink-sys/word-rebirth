@@ -302,7 +302,10 @@ button.small{padding:7px 12px;font-size:12.5px}
 <div class="card" id="bankCard"><h2>Word bank <span id="count"></span></h2>
 <h3 class="bank-section">Learning</h3><ul id="bank"></ul>
 <div id="gradWrap" style="display:none"><h3 class="bank-section">Graduated 🎓</h3><ul id="graduated"></ul></div>
-<div class="actions"><button class="gen-btn" id="gen">Generate a new story</button></div></div>
+<div class="actions"><button class="gen-btn" id="gen">Generate a new story</button>
+<button class="ghost" id="exportCsv">Export CSV</button>
+<button class="ghost" id="exportAnki">Export for Anki</button></div>
+<p class="hint">Export downloads your whole word bank (Learning + Graduated) — CSV for spreadsheets, or a tab-separated file Anki can import directly.</p></div>
 </section>
 </div>
 <div id="sheet" title="Tap to dismiss"></div>
@@ -636,7 +639,7 @@ function showPop(w,d,el,state,context){
  const btn=$("popAdd");
  if(btn)btn.onclick=()=>{
   if(!bank.some(b=>b.word===w))
-   bank.push({word:w,sense:d.sense,zh:d.zh,context:context,priority:1,wrong:0,known:0,streak:0,graduated:false});
+   bank.push({word:w,pos:d.pos||"",sense:d.sense,zh:d.zh,context:context,priority:1,wrong:0,known:0,streak:0,graduated:false});
   save();refreshSavedMarks();
   btn.parentElement.outerHTML=`<div class="pop-saved">Saved to your word bank ✓</div>`;};
 }
@@ -705,7 +708,7 @@ async function tapWord(w,sentence,el,useLocal){
  const entry=bank.find(b=>b.word===w);
  const locked=DICT[w]||(entry?{pos:"",sense:entry.sense,zh:entry.zh}:null);
  if(locked){ // target / already-saved word: sense locked, auto-saved
-  if(!entry)bank.push({word:w,sense:locked.sense,zh:locked.zh,
+  if(!entry)bank.push({word:w,pos:locked.pos||"",sense:locked.sense,zh:locked.zh,
    context:sentence,priority:1,wrong:0,known:0,streak:0,graduated:false});
   showPop(w,locked,el,entry?(entry.graduated?"graduated":"already"):"saved",sentence);
   save();refreshSavedMarks();return;}
@@ -752,6 +755,46 @@ window.know=w=>{const b=bank.find(x=>x.word===w);if(!b||b.graduated)return;
 window.restoreWord=w=>{const b=bank.find(x=>x.word===w);if(!b)return;
  b.graduated=false;b.streak=0;b.wrong=0;b.priority=1;
  show(`"${w}" is back in Learning — it will return in the next story.`);save();};
+// Export: the whole bank (Learning first, in story order, then
+// Graduated) as a downloaded file. CSV for spreadsheets; TSV with
+// word<TAB>definition for Anki import. Missing glosses export empty.
+function posOf(b){
+ if(b.pos)return b.pos;
+ for(const p of PASSAGES){
+  const d=(p.dict&&p.dict[b.word])||(p.local&&p.local[b.word]);
+  if(d&&d.pos)return d.pos;}
+ for(const [k,v] of defineCache)
+  if(k.startsWith(b.word+"\n")&&v&&v.pos)return v.pos;
+ return "";}
+function exportRows(){
+ return learningWords().slice().sort(compareWords)
+  .concat(bank.filter(b=>b.graduated))
+  .map(b=>({word:b.word||"",pos:posOf(b),sense_en:b.sense||"",
+   sense_zh:b.zh||"",status:b.graduated?"graduated":"learning",
+   streak:b.streak||0}));}
+function downloadFile(name,text,type){
+ const url=URL.createObjectURL(new Blob([text],{type:type}));
+ const a=document.createElement("a");a.href=url;a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportWords(format){
+ const rows=exportRows();
+ if(!rows.length)return show("Your word bank is empty — read a passage and tap words to add some, then export.");
+ if(format==="csv"){
+  const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const csv="\ufeffword,pos,sense_en,sense_zh,status,streak\n"+rows.map(r=>
+   [r.word,r.pos,r.sense_en,r.sense_zh,r.status,r.streak].map(cell).join(",")).join("\n")+"\n";
+  downloadFile("word-rebirth-words.csv",csv,"text/csv;charset=utf-8");
+ }else{
+  const clean=v=>String(v).replace(/[\t\r\n]+/g," ").trim();
+  const tsv=rows.map(r=>{
+   const def=[r.pos?"("+r.pos+")":"",r.sense_en,r.sense_zh].filter(Boolean).join(" ");
+   return clean(r.word)+"\t"+clean(def);}).join("\n")+"\n";
+  downloadFile("word-rebirth-words.tsv",tsv,"text/tab-separated-values;charset=utf-8");
+ }
+ show(`Exported ${rows.length} word${rows.length===1?"":"s"} (${format==="csv"?"CSV":"Anki TSV"}) — check your downloads.`);}
+$("exportCsv").onclick=()=>exportWords("csv");
+$("exportAnki").onclick=()=>exportWords("anki");
 $("next").onclick=nextPassage;
 // Story generation goes through the server proxy (/word-rebirth/api/story);
 // the API key lives only on the server, never in this file.
