@@ -275,6 +275,11 @@ button.small{padding:7px 12px;font-size:12.5px}
       <button id="langZh" type="button">中文释义</button><button id="langEn" type="button">English only</button><button id="langJa" type="button">日本語</button><button id="langEs" type="button">Español</button><button id="langKo" type="button">한국어</button>
     </span>
   </div>
+  <div class="lang-row"><span id="levelLabel">Reading level · 阅读难度</span>
+    <span class="lang-toggle" role="group" aria-label="Reading level">
+      <button id="levelA2" type="button">A2</button><button id="levelB1" type="button">B1</button><button id="levelB2" type="button">B2</button><button id="levelC1" type="button">C1</button>
+    </span>
+  </div>
 </header>
 
 <div class="card today-card">
@@ -355,11 +360,11 @@ button.small{padding:7px 12px;font-size:12.5px}
 
 <script>
 const DICT1={
- charge:{pos:"n.",sense:"a fee or price",zh:"收费、费用",ja:"料金",es:"cargo, tarifa",ko:"요금",locked_es:"NO es electricidad ni una acusación",locked_ko:"전기나 고발이 아님",locked:"NOT electricity, NOT an accusation"},
- reluctant:{pos:"adj.",sense:"unwilling",zh:"不情愿的",ja:"気が進まない",es:"reacio, sin ganas",ko:"꺼리는, 마지못해 하는"},
- allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出",ja:"割り当てる",es:"asignar",ko:"배정하다"},
- inevitable:{pos:"adj.",sense:"certain to happen",zh:"不可避免的",ja:"避けられない",es:"inevitable",ko:"피할 수 없는"},
- subtle:{pos:"adj.",sense:"not obvious, delicate",zh:"微妙的、不易察觉的",ja:"微妙な、気づきにくい",es:"sutil, poco evidente",ko:"미묘한, 알아차리기 어려운"}};
+ charge:{pos:"n.",sense:"a fee or price",zh:"收费、费用",ja:"料金",es:"cargo, tarifa",ko:"요금",locked_zh:"是费用，不是电，也不是指控",locked_ja:"料金のことで、電気でも告発でもない",locked_es:"NO es electricidad ni una acusación",locked_ko:"전기나 고발이 아님",locked:"NOT electricity, NOT an accusation"},
+ reluctant:{pos:"adj.",sense:"unwilling",zh:"不情愿的",ja:"気が進まない",es:"reacio, sin ganas",ko:"꺼리는, 마지못해 하는",locked_zh:"不情愿，不是害怕",locked_ja:"気が進まないことで、怖がっていることではない",locked_es:"sin ganas, NO con miedo",locked_ko:"꺼리는 것, 무서워하는 것이 아님",locked:"unwilling, NOT afraid"},
+ allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出",ja:"割り当てる",es:"asignar",ko:"배정하다",locked_zh:"按用途分配，不是随便给",locked_ja:"目的のために割り当てることで、適当に渡すことではない",locked_es:"asignar con un fin, NO dar sin más",locked_ko:"목적을 위해 배정하는 것, 그냥 주는 것이 아님",locked:"distribute for a purpose, NOT just give"},
+ inevitable:{pos:"adj.",sense:"certain to happen",zh:"不可避免的",ja:"避けられない",es:"inevitable",ko:"피할 수 없는",locked_zh:"一定会发生，不是可能发生",locked_ja:"必ず起こることで、起こるかもしれないことではない",locked_es:"seguro que pasará, NO solo posible",locked_ko:"반드시 일어나는 것, 일어날 수도 있는 것이 아님",locked:"certain to happen, NOT merely possible"},
+ subtle:{pos:"adj.",sense:"not obvious, delicate",zh:"微妙的、不易察觉的",ja:"微妙な、気づきにくい",es:"sutil, poco evidente",ko:"미묘한, 알아차리기 어려운",locked_zh:"不易察觉，不是微小",locked_ja:"気づきにくいことで、小さいことではない",locked_es:"poco evidente, NO pequeño",locked_ko:"알아차리기 어려운 것, 작은 것이 아님",locked:"not obvious, NOT small"}};
 // Built-in mini dictionary for the rest of the passage, so common words
 // answer instantly; anything missing goes to the server define API,
 // which reads the sense from the sentence. Senses here are the ones
@@ -423,14 +428,122 @@ const SENTENCES1=[
  {en:"Students who printed only a few pages each month ended up paying the same as those who printed hundreds, and nobody had noticed until the first bills arrived.",zh:"每月只打印几页的学生，最后付的钱和打印几百页的一样多，直到第一批账单寄到，才有人注意到。",ja:"毎月数ページしか印刷しない学生が、数百ページ印刷する学生と同じ金額を払うことになり、最初の請求書が届くまで誰も気づいていませんでした。",es:"Los estudiantes que imprimían solo unas pocas páginas al mes acababan pagando lo mismo que quienes imprimían cientos, y nadie se había dado cuenta hasta que llegaron las primeras facturas.",ko:"한 달에 몇 페이지만 인쇄하는 학생들이 수백 페이지를 인쇄하는 학생들과 같은 금액을 내게 되었는데, 첫 청구서가 도착할 때까지 아무도 알아차리지 못했습니다."}];
 
 const PASSAGES=[
- {name:"The campus print shop",dict:DICT1,local:LOCAL1,sentences:SENTENCES1},
- {name:"At the city library",
+ {name:"A morning at the market",level:"A2",
   dict:{
-   reserve:{pos:"v.",sense:"to book something in advance",zh:"预订、预约",ja:"予約する",es:"reservar",ko:"예약하다",locked_es:"reservar con antelación, NO guardar en general",locked_ko:"미리 예약하기, 일반적인 '보관'이 아님",locked:"book in advance, NOT keep in general"},
-   overdue:{pos:"adj.",sense:"not returned by the expected date",zh:"逾期未还的",ja:"返却期限を過ぎた",es:"vencido, con la devolución atrasada",ko:"반납 기한이 지난"},
-   renew:{pos:"v.",sense:"to extend the borrowing period",zh:"续借",ja:"貸出を延長する",es:"renovar el préstamo",ko:"대출을 연장하다",locked_es:"ampliar el préstamo, NO volver a hacer nuevo",locked_ko:"대출 기간 연장, 새로 만드는 것이 아님",locked:"extend the loan, NOT make new again"},
-   catalog:{pos:"n.",sense:"an organised list of items in a collection",zh:"目录、检索目录",ja:"目録",es:"catálogo",ko:"목록, 카탈로그"},
-   fragile:{pos:"adj.",sense:"easily broken or damaged",zh:"易碎的、脆弱的",ja:"壊れやすい",es:"frágil",ko:"깨지기 쉬운"}},
+   fresh:{pos:"adj.",sense:"recently picked or made, not old",zh:"新鲜的",ja:"新鮮な",es:"fresco",ko:"신선한",locked_zh:"指食物新鲜，不是新想法",locked_ja:"食べ物が新鮮という意味、新しい考えではない",locked_es:"comida fresca, NO una idea nueva",locked_ko:"음식이 신선하다는 뜻, 새로운 생각이 아님",locked:"fresh food, NOT a new idea"},
+   price:{pos:"n.",sense:"the money you pay for something",zh:"价格",ja:"値段",es:"precio",ko:"가격",locked_zh:"是价格，不是奖品（prize）",locked_ja:"値段のことで、賞品（prize）ではない",locked_es:"el coste, NO un premio",locked_ko:"가격이라는 뜻, 상품(prize)이 아님",locked:"the cost, NOT a prize"},
+   choose:{pos:"v.",sense:"to pick the one you want",zh:"选择",ja:"選ぶ",es:"elegir",ko:"고르다",locked_zh:"是挑选，不是制作",locked_ja:"選ぶことで、作ることではない",locked_es:"elegir uno, NO hacer uno",locked_ko:"고르는 것, 만드는 것이 아님",locked:"pick one, NOT make one"},
+   carry:{pos:"v.",sense:"to hold something and take it with you",zh:"拿、提",ja:"持って運ぶ",es:"llevar",ko:"들고 가다",locked_zh:"是拿着带走，不是穿戴",locked_ja:"持って運ぶことで、身につけることではない",locked_es:"llevar en la mano, NO llevar puesto",locked_ko:"들고 가는 것, 입는 것이 아님",locked:"hold and take, NOT wear"},
+   heavy:{pos:"adj.",sense:"weighing a lot",zh:"重的",ja:"重い",es:"pesado",ko:"무거운",locked_zh:"指重量大，不是困难",locked_ja:"重さがあるという意味、難しいという意味ではない",locked_es:"pesa mucho, NO difícil",locked_ko:"무게가 많이 나간다는 뜻, 어렵다는 뜻이 아님",locked:"weighs a lot, NOT difficult"}},
+  local:{
+   market:{pos:"n.",sense:"a place where people buy and sell food",zh:"市场",ja:"市場",es:"mercado",ko:"시장"},
+   bread:{pos:"n.",sense:"food made from flour and baked",zh:"面包",ja:"パン",es:"pan",ko:"빵"},
+   fruit:{pos:"n.",sense:"sweet food that grows on trees or plants",zh:"水果",ja:"果物",es:"fruta",ko:"과일"},
+   bag:{pos:"n.",sense:"a container for carrying things",zh:"袋子、包",ja:"袋",es:"bolsa",ko:"가방"}},
+  sentences:[
+   {en:"On Saturday morning, Ana goes to the market near her home.",zh:"周六上午，安娜去她家附近的市场。",ja:"土曜の朝、アナは家の近くの市場へ行きます。",es:"El sábado por la mañana, Ana va al mercado cerca de su casa.",ko:"토요일 아침, 아나는 집 근처의 시장에 갑니다."},
+   {en:"The bread is fresh, and the fruit looks bright and sweet.",zh:"面包很新鲜，水果看起来鲜亮又甜。",ja:"パンは新鮮で、果物は色鮮やかで甘そうです。",es:"El pan está fresco y la fruta se ve brillante y dulce.",ko:"빵은 신선하고 과일은 밝고 달콤해 보입니다."},
+   {en:"She asks the price of the apples before she puts them in her bag.",zh:"她先问了苹果的价格，然后才把苹果放进袋子里。",ja:"彼女はリンゴの値段を聞いてから、袋に入れます。",es:"Pregunta el precio de las manzanas antes de meterlas en su bolsa.",ko:"아나는 사과 가격을 물어본 뒤에 가방에 넣습니다."},
+   {en:"Ana must choose between red apples and green apples, so she takes a few of both.",zh:"安娜要在红苹果和绿苹果之间选择，于是她两种都拿了几个。",ja:"アナは赤いリンゴと緑のリンゴのどちらか選ばなければならず、両方を少しずつ買います。",es:"Ana tiene que elegir entre manzanas rojas y verdes, así que toma unas pocas de cada una.",ko:"아나는 빨간 사과와 초록 사과 중에서 골라야 해서, 둘 다 몇 개씩 삽니다."},
+   {en:"Her bag is heavy, but she can carry it home slowly.",zh:"她的袋子很重，但她可以慢慢提回家。",ja:"袋は重いですが、ゆっくり家まで運ぶことができます。",es:"Su bolsa es pesada, pero puede llevarla a casa despacio.",ko:"가방은 무겁지만, 천천히 집까지 들고 갈 수 있습니다."}]},
+ {name:"The bus to school",level:"A2",
+  dict:{
+   early:{pos:"adj.",sense:"before the usual time",zh:"早的、提早",ja:"早い",es:"temprano",ko:"이른, 일찍",locked_zh:"指时间早，不是速度快",locked_ja:"時間が早いという意味、速いという意味ではない",locked_es:"temprano en el tiempo, NO rápido",locked_ko:"시간이 이르다는 뜻, 빠르다는 뜻이 아님",locked:"early in time, NOT fast"},
+   ticket:{pos:"n.",sense:"a paper or card that lets you travel",zh:"车票",ja:"切符",es:"billete",ko:"표",locked_zh:"是车票，不是罚单",locked_ja:"乗車券のことで、罰金ではない",locked_es:"para viajar, NO una multa",locked_ko:"차표라는 뜻, 벌금이 아님",locked:"for travel, NOT a fine"},
+   driver:{pos:"n.",sense:"the person who drives a bus or car",zh:"司机",ja:"運転手",es:"conductor",ko:"운전기사",locked_zh:"是开车的人，不是乘客",locked_ja:"運転する人で、乗客ではない",locked_es:"la persona que conduce, NO un pasajero",locked_ko:"운전하는 사람, 승객이 아님",locked:"the person driving, NOT a passenger"},
+   late:{pos:"adj.",sense:"after the expected time",zh:"迟到的、晚的",ja:"遅い",es:"tarde",ko:"늦은",locked_zh:"指不准时、晚了",locked_ja:"時間に遅れているという意味",locked_es:"después de la hora, no a tiempo",locked_ko:"시간보다 늦었다는 뜻",locked:"not on time, after the expected time"},
+   journey:{pos:"n.",sense:"travel from one place to another",zh:"旅程、行程",ja:"旅、移動",es:"viaje, trayecto",ko:"여정, 이동",locked_zh:"指路途本身，不是假期",locked_ja:"移動そのもののことで、休暇ではない",locked_es:"el trayecto en sí, NO unas vacaciones",locked_ko:"이동 자체를 뜻함, 휴가가 아님",locked:"the travel itself, NOT a holiday"}},
+  local:{
+   far:{pos:"adv.",sense:"a long way away",zh:"远",ja:"遠い",es:"lejos",ko:"멀리"},
+   watch:{pos:"n.",sense:"a small clock you wear on your wrist",zh:"手表",ja:"腕時計",es:"reloj",ko:"시계"},
+   front:{pos:"n.",sense:"the part that faces forward",zh:"前面、前部",ja:"前",es:"parte delantera",ko:"앞쪽"},
+   story:{pos:"n.",sense:"a tale about people and events",zh:"故事",ja:"物語",es:"historia, cuento",ko:"이야기"}},
+  sentences:[
+   {en:"Tom gets up early because his school is far from home.",zh:"汤姆起得很早，因为他的学校离家很远。",ja:"トムは早く起きます。学校が家から遠いからです。",es:"Tom se levanta temprano porque su escuela está lejos de casa.",ko:"톰은 일찍 일어납니다. 학교가 집에서 멀기 때문입니다."},
+   {en:"At the bus stop, he shows his ticket to the driver and says good morning.",zh:"在公交站，他把车票给司机看，并道了声早上好。",ja:"バス停で、彼は切符を運転手に見せて「おはよう」と言います。",es:"En la parada, muestra su billete al conductor y le da los buenos días.",ko:"버스 정류장에서 톰은 운전기사에게 표를 보여 주고 아침 인사를 합니다."},
+   {en:"The driver smiles and tells him to sit near the front.",zh:"司机微笑着让他坐在靠前的位置。",ja:"運転手は笑って、前の方に座るように言います。",es:"El conductor sonríe y le dice que se siente cerca de la parte delantera.",ko:"운전기사는 웃으며 앞쪽에 앉으라고 말합니다."},
+   {en:"Today the bus is late, so Tom looks at his watch again and again.",zh:"今天公交车晚点了，所以汤姆一次又一次地看手表。",ja:"今日はバスが遅れているので、トムは何度も時計を見ます。",es:"Hoy el autobús llega tarde, así que Tom mira su reloj una y otra vez.",ko:"오늘은 버스가 늦어서 톰은 시계를 자꾸 봅니다."},
+   {en:"The journey takes thirty minutes, but Tom reads a story on the way.",zh:"这段路程要三十分钟，不过汤姆在路上看了一个故事。",ja:"移動には30分かかりますが、トムは途中で物語を読みます。",es:"El trayecto dura treinta minutos, pero Tom lee un cuento por el camino.",ko:"이동에는 30분이 걸리지만, 톰은 가는 길에 이야기를 읽습니다."}]},
+ {name:"A letter from Grandma",level:"A2",
+  dict:{
+   letter:{pos:"n.",sense:"a written message you send to someone",zh:"信",ja:"手紙",es:"carta",ko:"편지",locked_zh:"是信件，不是字母",locked_ja:"手紙のことで、文字ではない",locked_es:"una carta, NO una letra del alfabeto",locked_ko:"편지라는 뜻, 알파벳 글자가 아님",locked:"a message, NOT a letter of the alphabet"},
+   photo:{pos:"n.",sense:"a picture taken with a camera",zh:"照片",ja:"写真",es:"foto",ko:"사진",locked_zh:"是照片，不是画作",locked_ja:"写真のことで、絵ではない",locked_es:"una foto, NO un dibujo",locked_ko:"사진이라는 뜻, 그림이 아님",locked:"a camera picture, NOT a drawing"},
+   miss:{pos:"v.",sense:"to feel sad because someone is not with you",zh:"想念",ja:"会いたくて寂しい",es:"echar de menos",ko:"그리워하다",locked_zh:"是想念，不是错过",locked_ja:"会えなくて寂しいという意味、乗り遅れることではない",locked_es:"echar de menos, NO perder un autobús",locked_ko:"그리워한다는 뜻, 놓치는 것이 아님",locked:"feel sad without someone, NOT fail to catch"},
+   visit:{pos:"v.",sense:"to go and see a person or place",zh:"拜访、去看",ja:"訪ねる",es:"visitar",ko:"방문하다",locked_zh:"是去看望，不是搬去住",locked_ja:"訪ねることで、引っ越して住むことではない",locked_es:"ir a ver, NO mudarse a vivir allí",locked_ko:"보러 가는 것, 이사 가서 사는 것이 아님",locked:"go to see, NOT move there to live"},
+   soon:{pos:"adv.",sense:"in a short time from now",zh:"很快、不久",ja:"もうすぐ",es:"pronto",ko:"곧",locked_zh:"指不久之后，不是现在",locked_ja:"少し後という意味、今ではない",locked_es:"en poco tiempo, NO ahora",locked_ko:"조금 뒤라는 뜻, 지금이 아님",locked:"in a short time, NOT now"}},
+  local:{
+   mailbox:{pos:"n.",sense:"a box where letters are delivered",zh:"信箱",ja:"郵便受け",es:"buzón",ko:"우편함"},
+   garden:{pos:"n.",sense:"land where flowers or vegetables grow",zh:"花园",ja:"庭",es:"jardín",ko:"정원"},
+   grandmother:{pos:"n.",sense:"the mother of your mother or father",zh:"祖母、外婆",ja:"祖母",es:"abuela",ko:"할머니"},
+   inside:{pos:"prep.",sense:"in the inner part of something",zh:"在里面",ja:"中に",es:"dentro",ko:"안에"}},
+  sentences:[
+   {en:"This morning, Mia finds a letter from her grandmother in the mailbox.",zh:"今天早上，米娅在信箱里发现了一封奶奶寄来的信。",ja:"今朝、ミアは郵便受けに祖母からの手紙を見つけます。",es:"Esta mañana, Mia encuentra una carta de su abuela en el buzón.",ko:"오늘 아침, 미아는 우편함에서 할머니가 보낸 편지를 발견합니다."},
+   {en:"Inside the letter there is a photo of Grandma in her garden.",zh:"信里面有一张奶奶在花园里的照片。",ja:"手紙の中には、庭にいる祖母の写真が入っています。",es:"Dentro de la carta hay una foto de la abuela en su jardín.",ko:"편지 안에는 정원에 있는 할머니의 사진이 들어 있습니다."},
+   {en:"Mia smiles, but she also begins to miss her grandmother very much.",zh:"米娅笑了，但她也开始非常想念奶奶。",ja:"ミアは笑いますが、祖母に会いたくてとても寂しくなります。",es:"Mia sonríe, pero también empieza a echar mucho de menos a su abuela.",ko:"미아는 웃지만, 할머니가 몹시 그리워지기 시작합니다."},
+   {en:"She calls her mother and asks, “Can we visit Grandma this Sunday?”",zh:"她给妈妈打电话，问：“我们这周日能去看奶奶吗？”",ja:"彼女は母に電話して「今週の日曜日に祖母を訪ねてもいい？」と聞きます。",es:"Llama a su madre y pregunta: «¿Podemos visitar a la abuela este domingo?».",ko:"미아는 엄마에게 전화해서 “이번 일요일에 할머니를 방문해도 돼요?”라고 묻습니다."},
+   {en:"Her mother says yes, so Mia will see Grandma soon.",zh:"妈妈说可以，所以米娅很快就能见到奶奶了。",ja:"母がいいと言ったので、ミアはもうすぐ祖母に会えます。",es:"Su madre dice que sí, así que Mia verá pronto a su abuela.",ko:"엄마가 좋다고 해서 미아는 곧 할머니를 만날 수 있습니다."}]},
+ {name:"The community kitchen",level:"B1",
+  dict:{
+   volunteer:{pos:"n.",sense:"a person who works without being paid",zh:"志愿者",ja:"ボランティア",es:"voluntario",ko:"자원봉사자",locked_zh:"是无偿帮忙的人，不是领工资的员工",locked_ja:"無償で手伝う人で、給料をもらう職員ではない",locked_es:"trabaja gratis para ayudar, NO un empleado pagado",locked_ko:"무료로 돕는 사람, 월급 받는 직원이 아님",locked:"works for free to help, NOT a paid worker"},
+   recipe:{pos:"n.",sense:"instructions for cooking a dish",zh:"食谱、菜谱",ja:"レシピ",es:"receta",ko:"요리법",locked_zh:"是菜谱，不是处方",locked_ja:"料理の作り方で、処方箋ではない",locked_es:"instrucciones de cocina, NO una receta médica",locked_ko:"요리법이라는 뜻, 처방전이 아님",locked:"cooking instructions, NOT a doctor's prescription"},
+   share:{pos:"v.",sense:"to give part of what you have to others",zh:"分享、分给",ja:"分かち合う",es:"compartir",ko:"나누다",locked_zh:"是分享，不是股票",locked_ja:"分かち合うことで、株ではない",locked_es:"compartir, NO una acción de empresa",locked_ko:"나누다는 뜻, 주식이 아님",locked:"give part to others, NOT a company share"},
+   waste:{pos:"v.",sense:"to throw away or use carelessly",zh:"浪费",ja:"無駄にする",es:"desperdiciar",ko:"낭비하다",locked_zh:"指浪费这个动作，不是垃圾本身",locked_ja:"無駄にするという行為で、ごみそのものではない",locked_es:"desperdiciar, NO la basura en sí",locked_ko:"낭비하는 행동, 쓰레기 자체가 아님",locked:"use carelessly, NOT rubbish itself"},
+   neighbour:{pos:"n.",sense:"a person who lives near you",zh:"邻居",ja:"近所の人",es:"vecino",ko:"이웃",locked_zh:"是住在附近的人，不是家人",locked_ja:"近くに住む人で、家族ではない",locked_es:"vive cerca, NO un familiar",locked_ko:"가까이 사는 사람, 가족이 아님",locked:"lives nearby, NOT a family member"}},
+  local:{
+   community:{pos:"n.",sense:"people who live in the same area",zh:"社区",ja:"地域社会",es:"comunidad",ko:"지역사회"},
+   meal:{pos:"n.",sense:"food eaten at one time",zh:"一餐",ja:"食事",es:"comida",ko:"식사"},
+   guests:{pos:"n.",sense:"people who are invited or welcomed",zh:"客人",ja:"客",es:"invitados",ko:"손님들"},
+   extra:{pos:"adj.",sense:"more than is needed",zh:"额外的、多余的",ja:"余分な",es:"extra, sobrante",ko:"여분의"}},
+  sentences:[
+   {en:"Every Friday evening, a small community kitchen opens its doors to anyone who wants a hot meal.",zh:"每个周五晚上，一个小小的社区厨房都会向任何想吃热饭的人敞开大门。",ja:"毎週金曜の夜、小さな地域のキッチンは温かい食事がほしい人なら誰にでも扉を開きます。",es:"Cada viernes por la noche, una pequeña cocina comunitaria abre sus puertas a cualquiera que quiera una comida caliente.",ko:"매주 금요일 저녁, 작은 지역사회 주방은 따뜻한 식사를 원하는 누구에게나 문을 엽니다."},
+   {en:"Sara works there as a volunteer, washing vegetables and setting the tables.",zh:"萨拉在那里做志愿者，洗菜、摆桌子。",ja:"サラはそこでボランティアとして働き、野菜を洗ったりテーブルを準備したりします。",es:"Sara trabaja allí como voluntaria, lavando verduras y preparando las mesas.",ko:"사라는 그곳에서 자원봉사자로 일하며 채소를 씻고 식탁을 차립니다."},
+   {en:"The cook follows an old recipe from his grandmother, but he changes it a little each week.",zh:"厨师按照奶奶的老菜谱做菜，但每周都会稍微改动一点。",ja:"料理人は祖母の古いレシピに従いますが、毎週少しずつ変えます。",es:"El cocinero sigue una receta antigua de su abuela, pero la cambia un poco cada semana.",ko:"요리사는 할머니의 오래된 요리법을 따르지만, 매주 조금씩 바꿉니다."},
+   {en:"Guests share stories while they eat, and nobody has to pay for the food.",zh:"客人们边吃边分享故事，而且没有人需要为食物付钱。",ja:"客は食べながら話を分かち合い、誰も食事代を払う必要がありません。",es:"Los invitados comparten historias mientras comen, y nadie tiene que pagar por la comida.",ko:"손님들은 먹으면서 이야기를 나누고, 아무도 음식값을 낼 필요가 없습니다."},
+   {en:"At the end of the night, the team packs the extra bread for a neighbour and tries not to waste anything.",zh:"夜晚结束时，团队把多余的面包打包给一位邻居，尽量不浪费任何东西。",ja:"夜の終わりに、チームは余ったパンを近所の人のために包み、何も無駄にしないようにします。",es:"Al final de la noche, el equipo empaqueta el pan sobrante para un vecino y trata de no desperdiciar nada.",ko:"밤이 끝날 때 팀은 남은 빵을 이웃을 위해 포장하고, 아무것도 낭비하지 않으려고 합니다."}]},
+ {name:"Learning to swim",level:"B1",
+  dict:{
+   nervous:{pos:"adj.",sense:"worried and a little afraid",zh:"紧张的",ja:"緊張した",es:"nervioso",ko:"긴장한",locked_zh:"指做事前担心，不是生气",locked_ja:"何かの前に心配していることで、怒っていることではない",locked_es:"preocupado antes de algo, NO enfadado",locked_ko:"무언가 전에 걱정하는 것, 화난 것이 아님",locked:"worried before something, NOT angry"},
+   practice:{pos:"v.",sense:"to do something again and again to improve",zh:"练习",ja:"練習する",es:"practicar",ko:"연습하다",locked_zh:"是练习，不是诊所",locked_ja:"練習することで、診療所ではない",locked_es:"practicar, NO una consulta médica",locked_ko:"연습한다는 뜻, 병원이 아님",locked:"train to improve, NOT a doctor's office"},
+   coach:{pos:"n.",sense:"a person who trains people in a sport",zh:"教练",ja:"コーチ",es:"entrenador",ko:"코치",locked_zh:"是教练，不是长途汽车",locked_ja:"スポーツの指導者で、バスではない",locked_es:"entrenador deportivo, NO un autocar",locked_ko:"스포츠 코치라는 뜻, 버스가 아님",locked:"sports trainer, NOT a bus"},
+   progress:{pos:"n.",sense:"improvement over time",zh:"进步",ja:"上達、進歩",es:"progreso",ko:"발전, 진전",locked_zh:"指变得更好，不是向前移动",locked_ja:"良くなることで、前に進むことではない",locked_es:"mejorar, NO moverse hacia adelante",locked_ko:"나아지는 것, 앞으로 이동하는 것이 아님",locked:"getting better, NOT moving forward in space"},
+   confident:{pos:"adj.",sense:"sure that you can do something",zh:"自信的",ja:"自信がある",es:"seguro de sí mismo",ko:"자신감 있는",locked_zh:"指相信自己，不是傲慢",locked_ja:"自分を信じていることで、傲慢なことではない",locked_es:"seguro de sí mismo, NO arrogante",locked_ko:"자신을 믿는 것, 거만한 것이 아님",locked:"sure of yourself, NOT proud or rude"}},
+  local:{
+   deep:{pos:"adj.",sense:"going far down",zh:"深的",ja:"深い",es:"profunda",ko:"깊은"},
+   breath:{pos:"n.",sense:"the air you take into your lungs",zh:"呼吸",ja:"息",es:"respiración",ko:"숨"},
+   pool:{pos:"n.",sense:"an area of water for swimming",zh:"游泳池",ja:"プール",es:"piscina",ko:"수영장"},
+   cross:{pos:"v.",sense:"to go from one side to the other",zh:"穿过、横渡",ja:"横切る、渡る",es:"cruzar",ko:"건너다"}},
+  sentences:[
+   {en:"When Ben first joined the swimming class, he felt nervous every time he looked at the deep water.",zh:"本刚参加游泳课时，每次看到深水区都会感到紧张。",ja:"ベンが水泳教室に入ったばかりの頃、深い水を見るたびに緊張しました。",es:"Cuando Ben se apuntó a la clase de natación, se sentía nervioso cada vez que miraba el agua profunda.",ko:"벤이 수영 수업에 처음 들어갔을 때, 깊은 물을 볼 때마다 긴장했습니다."},
+   {en:"His coach told him to practice holding his breath for a few seconds each day.",zh:"教练让他每天练习憋气几秒钟。",ja:"コーチは、毎日数秒間息を止める練習をするように言いました。",es:"Su entrenador le dijo que practicara aguantar la respiración unos segundos cada día.",ko:"코치는 매일 몇 초씩 숨을 참는 연습을 하라고 말했습니다."},
+   {en:"At first he could only swim five metres, but he did not give up.",zh:"起初他只能游五米，但他没有放弃。",ja:"最初は5メートルしか泳げませんでしたが、彼はあきらめませんでした。",es:"Al principio solo podía nadar cinco metros, pero no se rindió.",ko:"처음에는 5미터밖에 수영하지 못했지만, 포기하지 않았습니다."},
+   {en:"After two months, his progress was clear: he could cross the whole pool without stopping.",zh:"两个月后，他的进步很明显：他能不停歇地游完整座泳池。",ja:"2か月後、彼の上達は明らかでした。止まらずにプール全体を渡れるようになったのです。",es:"Después de dos meses, su progreso era claro: podía cruzar toda la piscina sin parar.",ko:"두 달 뒤, 그의 발전은 분명했습니다. 멈추지 않고 수영장 전체를 건널 수 있게 된 것입니다."},
+   {en:"Now Ben feels confident in the water, and he even helps the new students.",zh:"现在本在水里很自信，甚至还会帮助新学员。",ja:"今ではベンは水の中で自信を持ち、新しい生徒を手伝うことさえあります。",es:"Ahora Ben se siente seguro en el agua, e incluso ayuda a los alumnos nuevos.",ko:"이제 벤은 물속에서 자신감이 있고, 새 학생들을 돕기도 합니다."}]},
+ {name:"The broken bicycle",level:"B1",
+  dict:{
+   repair:{pos:"v.",sense:"to fix something that is broken",zh:"修理",ja:"修理する",es:"reparar",ko:"수리하다",locked_zh:"是修好，不是换新的",locked_ja:"直すことで、新しいものに替えることではない",locked_es:"arreglar, NO sustituir por uno nuevo",locked_ko:"고치는 것, 새것으로 바꾸는 것이 아님",locked:"fix, NOT replace with a new one"},
+   chain:{pos:"n.",sense:"the metal part that moves a bicycle wheel",zh:"链条",ja:"チェーン",es:"cadena",ko:"체인",locked_zh:"是自行车链条，不是项链",locked_ja:"自転車のチェーンで、ネックレスではない",locked_es:"la cadena de la bicicleta, NO un collar",locked_ko:"자전거 체인이라는 뜻, 목걸이가 아님",locked:"bicycle chain, NOT a necklace"},
+   flat:{pos:"adj.",sense:"with no air inside, for a tyre",zh:"没气的（轮胎）",ja:"パンクした",es:"pinchada",ko:"바람이 빠진",locked_zh:"指轮胎没气，不是公寓",locked_ja:"タイヤに空気がないという意味、アパートではない",locked_es:"una rueda sin aire, NO un apartamento",locked_ko:"타이어에 바람이 빠졌다는 뜻, 아파트가 아님",locked:"a flat tyre has no air, NOT an apartment"},
+   helmet:{pos:"n.",sense:"a hard hat that protects your head",zh:"头盔",ja:"ヘルメット",es:"casco",ko:"헬멧",locked_zh:"是保护头部的硬帽，不是普通帽子",locked_ja:"頭を守る硬い帽子で、普通の帽子ではない",locked_es:"un casco duro que protege la cabeza, NO un sombrero normal",locked_ko:"머리를 보호하는 단단한 모자, 보통 모자가 아님",locked:"hard head protection, NOT an ordinary hat"},
+   route:{pos:"n.",sense:"the way you travel from one place to another",zh:"路线",ja:"ルート、道順",es:"ruta",ko:"경로",locked_zh:"指走的路，不是目的地",locked_ja:"通る道のことで、目的地ではない",locked_es:"el camino, NO el destino",locked_ko:"가는 길, 목적지가 아님",locked:"the way, NOT the destination"}},
+  local:{
+   tyre:{pos:"n.",sense:"the rubber ring around a wheel",zh:"轮胎",ja:"タイヤ",es:"neumático",ko:"타이어"},
+   workshop:{pos:"n.",sense:"a place where things are made or repaired",zh:"修理铺、工作间",ja:"修理工場、作業場",es:"taller",ko:"수리점, 작업장"},
+   noise:{pos:"n.",sense:"a sound, especially a loud or strange one",zh:"响声、噪音",ja:"音、騒音",es:"ruido",ko:"소리, 소음"},
+   usual:{pos:"adj.",sense:"normal, happening most of the time",zh:"平常的",ja:"いつもの",es:"habitual",ko:"평소의"}},
+  sentences:[
+   {en:"On her way to work, Lily heard a strange noise from her bicycle and stopped at once.",zh:"在去上班的路上，莉莉听到自行车发出奇怪的响声，立刻停了下来。",ja:"仕事へ行く途中、リリーは自転車から変な音を聞いて、すぐに止まりました。",es:"De camino al trabajo, Lily oyó un ruido extraño en su bicicleta y se detuvo enseguida.",ko:"출근길에 릴리는 자전거에서 이상한 소리를 듣고 바로 멈췄습니다."},
+   {en:"The chain had fallen off, and the back tyre was completely flat.",zh:"链条掉了，后轮胎也完全没气了。",ja:"チェーンが外れていて、後ろのタイヤは完全にパンクしていました。",es:"La cadena se había salido y la rueda trasera estaba completamente pinchada.",ko:"체인이 빠져 있었고 뒷타이어는 완전히 바람이 빠져 있었습니다."},
+   {en:"A man in a small workshop offered to repair it while she waited.",zh:"一间小修理铺的师傅提出在她等待时帮她修好。",ja:"小さな修理工場の男性が、彼女が待つ間に修理すると申し出ました。",es:"Un hombre de un pequeño taller se ofreció a repararla mientras ella esperaba.",ko:"작은 수리점의 남자가 그녀가 기다리는 동안 고쳐 주겠다고 했습니다."},
+   {en:"He also reminded her to wear a helmet, even on quiet streets.",zh:"他还提醒她，即使在安静的街道上也要戴头盔。",ja:"彼は、静かな通りでもヘルメットをかぶるようにとも注意しました。",es:"También le recordó que llevara casco, incluso en calles tranquilas.",ko:"그는 조용한 거리에서도 헬멧을 쓰라고 일러 주었습니다."},
+   {en:"Twenty minutes later, Lily was back on her usual route to the office.",zh:"二十分钟后，莉莉又回到了她平常去办公室的路线上。",ja:"20分後、リリーはいつもの会社へのルートに戻っていました。",es:"Veinte minutos después, Lily estaba de nuevo en su ruta habitual hacia la oficina.",ko:"20분 뒤, 릴리는 평소 사무실로 가는 경로로 돌아와 있었습니다."}]},
+ {name:"The campus print shop",level:"B2",dict:DICT1,local:LOCAL1,sentences:SENTENCES1},
+ {name:"At the city library",level:"B2",
+  dict:{
+   reserve:{pos:"v.",sense:"to book something in advance",zh:"预订、预约",ja:"予約する",es:"reservar",ko:"예약하다",locked_zh:"是提前预订，不是泛指保存",locked_ja:"事前に予約することで、一般的な保管ではない",locked_es:"reservar con antelación, NO guardar en general",locked_ko:"미리 예약하기, 일반적인 '보관'이 아님",locked:"book in advance, NOT keep in general"},
+   overdue:{pos:"adj.",sense:"not returned by the expected date",zh:"逾期未还的",ja:"返却期限を過ぎた",es:"vencido, con la devolución atrasada",ko:"반납 기한이 지난",locked_zh:"过了归还期限，不是丢失",locked_ja:"返却期限を過ぎたことで、なくしたことではない",locked_es:"con la devolución atrasada, NO perdido",locked_ko:"반납 기한이 지난 것, 잃어버린 것이 아님",locked:"past the return date, NOT lost"},
+   renew:{pos:"v.",sense:"to extend the borrowing period",zh:"续借",ja:"貸出を延長する",es:"renovar el préstamo",ko:"대출을 연장하다",locked_zh:"是延长借期，不是重新做成新的",locked_ja:"貸出期間を延ばすことで、新しく作り直すことではない",locked_es:"ampliar el préstamo, NO volver a hacer nuevo",locked_ko:"대출 기간 연장, 새로 만드는 것이 아님",locked:"extend the loan, NOT make new again"},
+   catalog:{pos:"n.",sense:"an organised list of items in a collection",zh:"目录、检索目录",ja:"目録",es:"catálogo",ko:"목록, 카탈로그",locked_zh:"馆藏目录，不是广告册",locked_ja:"所蔵目録のことで、広告冊子ではない",locked_es:"catálogo de la colección, NO un folleto publicitario",locked_ko:"소장 목록, 광고 책자가 아님",locked:"collection list, NOT an advertising booklet"},
+   fragile:{pos:"adj.",sense:"easily broken or damaged",zh:"易碎的、脆弱的",ja:"壊れやすい",es:"frágil",ko:"깨지기 쉬운",locked_zh:"容易损坏，不是虚弱",locked_ja:"壊れやすいことで、弱々しいことではない",locked_es:"se rompe con facilidad, NO débil",locked_ko:"쉽게 깨지는 것, 연약한 것이 아님",locked:"easily damaged, NOT weak"}},
   local:{
    librarian:{pos:"n.",sense:"a person who works in a library",zh:"图书管理员",ja:"図書館員",es:"bibliotecaria",ko:"사서"},
    novels:{pos:"n.",sense:"long stories in book form",zh:"小说",ja:"小説",es:"novelas",ko:"소설"},
@@ -442,13 +555,13 @@ const PASSAGES=[
    {en:"She asked whether she could renew one book online, and the librarian showed her how to extend the date with two taps.",zh:"她问能不能在网上续借其中一本，图书管理员给她演示了点两下就能延期。",ja:"彼女は1冊をオンラインで延長できるか尋ね、図書館員は2回タップするだけで期限を延ばせることを見せてくれました。",es:"Preguntó si podía renovar un libro en línea, y la bibliotecaria le mostró cómo ampliar la fecha con dos toques.",ko:"린은 책 한 권을 온라인으로 연장할 수 있는지 물었고, 사서는 두 번만 누르면 날짜를 연장할 수 있다고 보여 주었습니다."},
    {en:"While searching the catalog for a book about local history, Lin noticed that several old maps were missing from the list.",zh:"在目录里查找一本关于本地历史的书时，林注意到有几张旧地图不在清单上。",ja:"地元の歴史についての本を目録で探している間、リンは古い地図数点がリストにないことに気づきました。",es:"Mientras buscaba en el catálogo un libro sobre historia local, Lin notó que faltaban varios mapas antiguos en la lista.",ko:"목록에서 지역 역사에 관한 책을 찾는 동안, 린은 오래된 지도 몇 장이 목록에 없다는 것을 알아차렸습니다."},
    {en:"The maps were fragile, so the library kept them in a glass case and only brought them out for special exhibitions.",zh:"这些地图很脆弱，所以图书馆把它们放在玻璃柜里，只在特别展览时才拿出来。",ja:"その地図は壊れやすかったため、図書館はガラスケースに保管し、特別な展示のときだけ取り出していました。",es:"Los mapas eran frágiles, así que la biblioteca los guardaba en una vitrina y solo los sacaba para exposiciones especiales.",ko:"그 지도들은 깨지기 쉬웠기 때문에 도서관은 유리 진열장에 보관했고, 특별 전시 때만 꺼냈습니다."}]},
- {name:"A trip to Chengdu",
+ {name:"A trip to Chengdu",level:"B2",
   dict:{
-   itinerary:{pos:"n.",sense:"a plan of a journey, with times and places",zh:"行程表、旅行计划",ja:"旅行日程表",es:"itinerario",ko:"여행 일정표"},
-   departure:{pos:"n.",sense:"the act of leaving a place",zh:"出发、离开",ja:"出発",es:"salida",ko:"출발",locked_es:"salir, NO llegar",locked_ko:"떠나는 것, 도착이 아님",locked:"leaving, NOT arriving"},
-   luggage:{pos:"n.",sense:"bags and suitcases you take when travelling",zh:"行李",ja:"荷物",es:"equipaje",ko:"짐"},
-   landmark:{pos:"n.",sense:"a famous building or place that is easy to recognise",zh:"地标、著名景点",ja:"名所、ランドマーク",es:"lugar emblemático",ko:"명소, 랜드마크"},
-   wander:{pos:"v.",sense:"to walk slowly without a fixed direction",zh:"漫步、闲逛",ja:"ぶらぶら歩く",es:"pasear sin rumbo fijo",ko:"거닐다",locked_es:"pasear a propósito, NO estar perdido",locked_ko:"일부러 거니는 것, 길을 잃은 것이 아님",locked:"strolling on purpose, NOT being lost"}},
+   itinerary:{pos:"n.",sense:"a plan of a journey, with times and places",zh:"行程表、旅行计划",ja:"旅行日程表",es:"itinerario",ko:"여행 일정표",locked_zh:"行程安排，不是车票",locked_ja:"旅行の予定表で、切符ではない",locked_es:"el plan del viaje, NO el billete",locked_ko:"여행 계획표, 표가 아님",locked:"the travel plan, NOT the ticket"},
+   departure:{pos:"n.",sense:"the act of leaving a place",zh:"出发、离开",ja:"出発",es:"salida",ko:"출발",locked_zh:"是离开，不是到达",locked_ja:"出発することで、到着ではない",locked_es:"salir, NO llegar",locked_ko:"떠나는 것, 도착이 아님",locked:"leaving, NOT arriving"},
+   luggage:{pos:"n.",sense:"bags and suitcases you take when travelling",zh:"行李",ja:"荷物",es:"equipaje",ko:"짐",locked_zh:"旅行带的行李，不是货物",locked_ja:"旅行の荷物で、貨物ではない",locked_es:"el equipaje del viaje, NO mercancía",locked_ko:"여행 짐, 화물이 아님",locked:"travel bags, NOT cargo"},
+   landmark:{pos:"n.",sense:"a famous building or place that is easy to recognise",zh:"地标、著名景点",ja:"名所、ランドマーク",es:"lugar emblemático",ko:"명소, 랜드마크",locked_zh:"著名地标，不是路标",locked_ja:"名所のことで、道しるべではない",locked_es:"lugar emblemático, NO una señal del camino",locked_ko:"명소, 길 안내 표지가 아님",locked:"famous place, NOT a road sign"},
+   wander:{pos:"v.",sense:"to walk slowly without a fixed direction",zh:"漫步、闲逛",ja:"ぶらぶら歩く",es:"pasear sin rumbo fijo",ko:"거닐다",locked_zh:"是特意漫步，不是迷路",locked_ja:"わざとぶらぶら歩くことで、道に迷うことではない",locked_es:"pasear a propósito, NO estar perdido",locked_ko:"일부러 거니는 것, 길을 잃은 것이 아님",locked:"strolling on purpose, NOT being lost"}},
   local:{
    locker:{pos:"n.",sense:"a small cupboard where you can leave things safely",zh:"储物柜",ja:"ロッカー",es:"taquilla",ko:"보관함"},
    lanterns:{pos:"n.",sense:"lamps with a cover, often hung up for decoration",zh:"灯笼",ja:"提灯",es:"faroles",ko:"등불"},
@@ -458,23 +571,106 @@ const PASSAGES=[
    {en:"At the station, a screen showed that her departure would be forty minutes late because of heavy rain.",zh:"在车站，屏幕显示由于大雨，她的出发时间要推迟四十分钟。",ja:"駅では、大雨のため出発が40分遅れると画面に表示されていました。",es:"En la estación, una pantalla mostraba que su salida se retrasaría cuarenta minutos por la lluvia intensa.",ko:"역에서는 폭우 때문에 출발이 40분 늦어진다고 화면에 표시되어 있었습니다."},
    {en:"She left her luggage in a locker and bought a bowl of noodles while she waited.",zh:"她把行李寄存在储物柜里，等待时买了一碗面。",ja:"彼女は荷物をロッカーに預け、待つ間に麺を一杯買いました。",es:"Dejó su equipaje en una taquilla y compró un cuenco de fideos mientras esperaba.",ko:"메이는 짐을 보관함에 맡기고 기다리는 동안 국수 한 그릇을 샀습니다."},
    {en:"When she finally arrived, the first landmark she visited was an old bridge covered in red lanterns.",zh:"终于到达后，她参观的第一个地标是一座挂满红灯笼的古桥。",ja:"ようやく到着したとき、最初に訪れた名所は赤い提灯で飾られた古い橋でした。",es:"Cuando por fin llegó, el primer lugar emblemático que visitó fue un puente antiguo cubierto de faroles rojos.",ko:"마침내 도착했을 때, 메이가 처음 방문한 명소는 빨간 등불로 덮인 오래된 다리였습니다."},
-   {en:"In the evening, she decided to wander through the narrow streets without a map, stopping whenever a small shop caught her eye.",zh:"晚上，她决定不带地图在狭窄的街道里漫步，看到感兴趣的小店就停下来。",ja:"夕方、彼女は地図なしで狭い通りをぶらぶら歩くことにし、気になる小さな店があるたびに立ち止まりました。",es:"Por la noche, decidió pasear por las calles estrechas sin mapa, deteniéndose cada vez que una tiendita le llamaba la atención.",ko:"저녁에 메이는 지도 없이 좁은 거리를 거닐기로 했고, 작은 가게가 눈에 띌 때마다 멈춰 섰습니다."}]}];
-let passageIdx=Math.min(PASSAGES.length-1,
- Math.max(0,+localStorage.getItem("wr-passage")||0));
+   {en:"In the evening, she decided to wander through the narrow streets without a map, stopping whenever a small shop caught her eye.",zh:"晚上，她决定不带地图在狭窄的街道里漫步，看到感兴趣的小店就停下来。",ja:"夕方、彼女は地図なしで狭い通りをぶらぶら歩くことにし、気になる小さな店があるたびに立ち止まりました。",es:"Por la noche, decidió pasear por las calles estrechas sin mapa, deteniéndose cada vez que una tiendita le llamaba la atención.",ko:"저녁에 메이는 지도 없이 좁은 거리를 거닐기로 했고, 작은 가게가 눈에 띌 때마다 멈춰 섰습니다."}]},
+ {name:"The city's quiet decision",level:"C1",
+  dict:{
+   proposal:{pos:"n.",sense:"a formal plan or suggestion",zh:"提议、提案",ja:"提案",es:"propuesta",ko:"제안",locked_zh:"是提案，不是求婚",locked_ja:"提案のことで、結婚の申し込みではない",locked_es:"una propuesta formal, NO una propuesta de matrimonio",locked_ko:"제안이라는 뜻, 청혼이 아님",locked:"a plan put forward, NOT a marriage proposal"},
+   opposition:{pos:"n.",sense:"people who disagree with a plan",zh:"反对者、反对派",ja:"反対派",es:"oposición",ko:"반대 측",locked_zh:"指反对的人，不是相反的方向",locked_ja:"反対する人々のことで、反対方向ではない",locked_es:"quienes se oponen, NO la dirección contraria",locked_ko:"반대하는 사람들, 반대 방향이 아님",locked:"those against it, NOT the opposite direction"},
+   compromise:{pos:"n.",sense:"an agreement where each side gives up something",zh:"妥协、折中",ja:"妥協",es:"acuerdo intermedio",ko:"타협",locked_zh:"指双方各让一步，不是承诺",locked_ja:"双方が少しずつ譲ることで、約束ではない",locked_es:"ambas partes ceden un poco, NO una promesa",locked_ko:"양쪽이 조금씩 양보하는 것, 약속이 아님",locked:"both sides give a little, NOT a promise"},
+   deadline:{pos:"n.",sense:"the last time by which something must be done",zh:"截止日期",ja:"締め切り",es:"fecha límite",ko:"마감 기한",locked_zh:"指最后期限，不是字面上的线",locked_ja:"最終期限のことで、文字通りの線ではない",locked_es:"el plazo final, NO una línea literal",locked_ko:"최종 기한, 문자 그대로의 선이 아님",locked:"final time limit, NOT a literal line"},
+   consequence:{pos:"n.",sense:"a result of an action or decision",zh:"后果、结果",ja:"結果、影響",es:"consecuencia",ko:"결과",locked_zh:"指随之而来的结果，不只是惩罚",locked_ja:"後に続く結果のことで、罰だけではない",locked_es:"el resultado que sigue, NO solo un castigo",locked_ko:"뒤따르는 결과, 처벌만이 아님",locked:"result that follows, NOT only a punishment"}},
+  local:{
+   residents:{pos:"n.",sense:"people who live in a place",zh:"居民",ja:"住民",es:"residentes",ko:"주민들"},
+   council:{pos:"n.",sense:"the group that governs a city",zh:"市议会",ja:"市議会",es:"concejo municipal",ko:"시의회"},
+   delays:{pos:"n.",sense:"periods of waiting because something is late",zh:"延误",ja:"遅れ",es:"retrasos",ko:"지연"},
+   arguing:{pos:"v.",sense:"giving reasons for an opinion",zh:"主张、争辩",ja:"主張して",es:"argumentando",ko:"주장하며"}},
+  sentences:[
+   {en:"When the city published its proposal to close the central market, few residents understood how much would change.",zh:"当市政府公布关闭中央市场的提案时，很少有居民意识到这会带来多大的变化。",ja:"市が中央市場を閉鎖する提案を発表したとき、それがどれほど大きな変化をもたらすか理解していた住民はほとんどいませんでした。",es:"Cuando la ciudad publicó su propuesta de cerrar el mercado central, pocos residentes entendían cuánto cambiaría todo.",ko:"시가 중앙 시장을 폐쇄하겠다는 제안을 발표했을 때, 그것이 얼마나 큰 변화를 가져올지 이해한 주민은 거의 없었습니다."},
+   {en:"Shopkeepers formed the strongest opposition, arguing that the market was the heart of the old town.",zh:"店主们形成了最强烈的反对力量，他们主张市场是老城的心脏。",ja:"店主たちが最も強い反対派となり、市場は旧市街の心臓だと主張しました。",es:"Los comerciantes formaron la oposición más fuerte, argumentando que el mercado era el corazón del casco antiguo.",ko:"상인들은 가장 강한 반대 측을 이루며, 시장은 구도심의 심장이라고 주장했습니다."},
+   {en:"After months of public meetings, both sides accepted a compromise: the market would stay, but only on weekends.",zh:"经过数月的公开会议，双方接受了一个折中方案：市场保留，但只在周末开放。",ja:"数か月にわたる公開会議の末、双方は妥協を受け入れました。市場は残るが、週末だけ開くというものです。",es:"Tras meses de reuniones públicas, ambas partes aceptaron un acuerdo intermedio: el mercado se quedaría, pero solo los fines de semana.",ko:"몇 달간의 공개 회의 끝에 양쪽은 타협을 받아들였습니다. 시장은 남되 주말에만 여는 것이었습니다."},
+   {en:"The council set a deadline for the rebuilding work, warning that delays would cost the city dearly.",zh:"市议会为重建工程设定了截止日期，并警告说延误会让城市付出高昂代价。",ja:"市議会は再建工事に締め切りを設定し、遅れれば市に大きな負担がかかると警告しました。",es:"El concejo fijó una fecha límite para las obras de reconstrucción y advirtió que los retrasos le costarían caro a la ciudad.",ko:"시의회는 재건 공사에 마감 기한을 정하고, 지연되면 도시가 큰 비용을 치르게 될 것이라고 경고했습니다."},
+   {en:"No one could predict every consequence, yet the decision showed how slowly a city can change its mind.",zh:"没有人能预见每一个后果，但这一决定表明，一座城市改变主意可以多么缓慢。",ja:"すべての結果を予測できる人はいませんでしたが、その決定は、都市が考えを変えるのにどれほど時間がかかるかを示していました。",es:"Nadie podía predecir cada consecuencia, pero la decisión mostró lo despacio que una ciudad puede cambiar de opinión.",ko:"모든 결과를 예측할 수 있는 사람은 없었지만, 그 결정은 도시가 마음을 바꾸는 데 얼마나 오랜 시간이 걸리는지를 보여 주었습니다."}]},
+ {name:"What the data cannot say",level:"C1",
+  dict:{
+   evidence:{pos:"n.",sense:"facts that support an idea",zh:"证据",ja:"証拠",es:"evidencia",ko:"증거",locked_zh:"指支持观点的事实，不等于无可置疑的证明",locked_ja:"考えを支える事実のことで、疑いの余地のない証明ではない",locked_es:"hechos que apoyan una idea, NO una prueba absoluta",locked_ko:"생각을 뒷받침하는 사실, 의심할 여지 없는 증명이 아님",locked:"supporting facts, NOT proof beyond doubt"},
+   assumption:{pos:"n.",sense:"something believed without proof",zh:"假设、想当然的看法",ja:"前提、思い込み",es:"suposición",ko:"가정, 전제",locked_zh:"指未经核实的想法，不是事实",locked_ja:"確かめずに信じていることで、事実ではない",locked_es:"creído sin comprobar, NO un hecho",locked_ko:"확인 없이 믿는 것, 사실이 아님",locked:"believed without checking, NOT a fact"},
+   bias:{pos:"n.",sense:"an unfair preference that affects judgment",zh:"偏见",ja:"偏り、バイアス",es:"sesgo",ko:"편향",locked_zh:"指不公平的倾向，不只是个人看法",locked_ja:"不公平な偏りのことで、単なる意見ではない",locked_es:"una inclinación injusta, NO una simple opinión",locked_ko:"불공정한 기울어짐, 단순한 의견이 아님",locked:"unfair leaning, NOT a simple opinion"},
+   correlation:{pos:"n.",sense:"a relationship between two things that change together",zh:"相关性",ja:"相関",es:"correlación",ko:"상관관계",locked_zh:"指一起变化，不是因果关系",locked_ja:"一緒に変化することで、原因ではない",locked_es:"cambian juntas, NO una causa a la otra",locked_ko:"함께 변한다는 뜻, 원인이 아님",locked:"moving together, NOT one causing the other"},
+   interpret:{pos:"v.",sense:"to explain the meaning of something",zh:"解读、阐释",ja:"解釈する",es:"interpretar",ko:"해석하다",locked_zh:"是解读含义，不是逐字翻译",locked_ja:"意味を解釈することで、逐語訳ではない",locked_es:"explicar el significado, NO traducir palabra por palabra",locked_ko:"의미를 해석한다는 뜻, 단어 그대로 번역하는 것이 아님",locked:"explain meaning, NOT translate word for word"}},
+  local:{
+   convincing:{pos:"adj.",sense:"making you believe something is true",zh:"有说服力的",ja:"説得力のある",es:"convincente",ko:"설득력 있는"},
+   pattern:{pos:"n.",sense:"a regular way in which something happens",zh:"模式、规律",ja:"パターン",es:"patrón",ko:"패턴, 양상"},
+   authors:{pos:"n.",sense:"the writers of a report or book",zh:"作者",ja:"著者",es:"autores",ko:"저자들"},
+   claimed:{pos:"v.",sense:"said that something is true",zh:"声称",ja:"主張した",es:"afirmaba",ko:"주장했다"}},
+  sentences:[
+   {en:"The report claimed that students who slept longer achieved higher scores, and the evidence seemed convincing at first.",zh:"报告声称睡眠时间更长的学生成绩更高，起初这些证据看起来很有说服力。",ja:"その報告書は、長く眠る学生ほど高い成績を取ると主張し、証拠は最初は説得力があるように見えました。",es:"El informe afirmaba que los estudiantes que dormían más obtenían mejores notas, y la evidencia parecía convincente al principio.",ko:"그 보고서는 더 오래 자는 학생이 더 높은 점수를 받는다고 주장했고, 증거는 처음에는 설득력 있어 보였습니다."},
+   {en:"Yet the study rested on an assumption that all the students had similar lives outside school.",zh:"然而，这项研究建立在一个假设之上：所有学生在校外的生活都相似。",ja:"しかし、その研究は、すべての学生が学校の外でも似た生活を送っているという前提に立っていました。",es:"Sin embargo, el estudio se basaba en la suposición de que todos los estudiantes tenían vidas parecidas fuera de la escuela.",ko:"하지만 그 연구는 모든 학생이 학교 밖에서도 비슷한 삶을 산다는 가정에 기대고 있었습니다."},
+   {en:"Those with quiet homes and regular meals were more likely to sleep well, introducing a bias the authors barely mentioned.",zh:"那些家里安静、饮食规律的学生更可能睡得好，这引入了一种作者几乎没有提及的偏见。",ja:"静かな家庭で規則正しい食事を取る学生ほどよく眠れる傾向があり、それが著者たちがほとんど触れなかった偏りを生んでいました。",es:"Quienes tenían hogares tranquilos y comidas regulares dormían mejor, lo que introducía un sesgo que los autores apenas mencionaron.",ko:"조용한 집에서 규칙적인 식사를 하는 학생일수록 잘 잘 가능성이 높아, 저자들이 거의 언급하지 않은 편향이 생겼습니다."},
+   {en:"A correlation between sleep and scores, in other words, did not prove that one caused the other.",zh:"换句话说，睡眠与成绩之间的相关性并不能证明两者之间存在因果关系。",ja:"言い換えれば、睡眠と成績の相関は、一方が他方の原因であることを証明しませんでした。",es:"En otras palabras, una correlación entre el sueño y las notas no probaba que uno causara lo otro.",ko:"다시 말해, 수면과 점수 사이의 상관관계는 하나가 다른 하나의 원인임을 증명하지 못했습니다."},
+   {en:"Good researchers interpret such results carefully, asking what else might explain the pattern.",zh:"优秀的研究者会谨慎地解读这类结果，并追问还有什么能解释这种模式。",ja:"優れた研究者は、こうした結果を慎重に解釈し、そのパターンを他に何が説明できるかを問います。",es:"Los buenos investigadores interpretan estos resultados con cuidado y se preguntan qué más podría explicar el patrón.",ko:"좋은 연구자는 이런 결과를 신중히 해석하며, 그 양상을 달리 무엇으로 설명할 수 있는지 묻습니다."}]},
+ {name:"A language that is disappearing",level:"C1",
+  dict:{
+   dialect:{pos:"n.",sense:"a local form of a language",zh:"方言",ja:"方言",es:"dialecto",ko:"방언",locked_zh:"指地方变体，不一定是独立语言",locked_ja:"地域的な変種のことで、必ずしも独立した言語ではない",locked_es:"una variedad local, NO necesariamente una lengua separada",locked_ko:"지역적 변종, 반드시 별개의 언어는 아님",locked:"local variety, NOT necessarily a separate language"},
+   generation:{pos:"n.",sense:"all the people born around the same time",zh:"一代人",ja:"世代",es:"generación",ko:"세대",locked_zh:"指一代人，不是发电",locked_ja:"同じ年代の人々のことで、発電ではない",locked_es:"la gente de una época, NO generar electricidad",locked_ko:"같은 시대의 사람들이라는 뜻, 발전이 아님",locked:"people of one age group, NOT producing electricity"},
+   preserve:{pos:"v.",sense:"to keep something safe from being lost",zh:"保存、保护",ja:"保存する",es:"preservar",ko:"보존하다",locked_zh:"指保护保存，不是果酱",locked_ja:"失われないよう守ることで、ジャムではない",locked_es:"proteger para que no se pierda, NO mermelada",locked_ko:"잃지 않게 지키는 것, 잼이 아님",locked:"keep safe, NOT jam"},
+   fluent:{pos:"adj.",sense:"able to speak a language smoothly and well",zh:"流利的",ja:"流暢な",es:"con fluidez",ko:"유창한",locked_zh:"指说得流畅，不等于完美或母语水平",locked_ja:"滑らかに話せることで、完璧や母語レベルではない",locked_es:"habla con soltura, NO perfecto ni nativo",locked_ko:"매끄럽게 말한다는 뜻, 완벽하거나 모국어 수준은 아님",locked:"speaks smoothly, NOT perfect or native"},
+   heritage:{pos:"n.",sense:"traditions and culture passed down from the past",zh:"文化遗产",ja:"遺産、受け継がれた文化",es:"patrimonio cultural",ko:"문화유산",locked_zh:"指传承下来的文化，不只是遗嘱里的钱",locked_ja:"受け継がれた文化のことで、遺言で残されるお金だけではない",locked_es:"cultura heredada, NO solo dinero de un testamento",locked_ko:"물려받은 문화, 유언으로 남는 돈만이 아님",locked:"cultural inheritance, NOT only money in a will"}},
+  local:{
+   villages:{pos:"n.",sense:"small towns in the countryside",zh:"村庄",ja:"村",es:"pueblos",ko:"마을들"},
+   recording:{pos:"v.",sense:"capturing sound so it can be heard again",zh:"录制",ja:"録音して",es:"grabando",ko:"녹음하며"},
+   grandparents:{pos:"n.",sense:"the parents of your parents",zh:"祖父母",ja:"祖父母",es:"abuelos",ko:"조부모"},
+   connects:{pos:"v.",sense:"joins or links two things",zh:"连接",ja:"結びつける",es:"conecta",ko:"연결하다"}},
+  sentences:[
+   {en:"In the mountain villages, the old dialect is still heard in markets and at family dinners.",zh:"在山村里，人们仍能在市场和家庭聚餐时听到古老的方言。",ja:"山の村々では、古い方言が今も市場や家族の食卓で聞かれます。",es:"En los pueblos de montaña, el dialecto antiguo todavía se oye en los mercados y en las cenas familiares.",ko:"산속 마을에서는 오래된 방언이 여전히 시장과 가족 식사 자리에서 들립니다."},
+   {en:"But each generation speaks it less than the one before, as children move to the cities for work.",zh:"但随着孩子们进城工作，每一代人说方言都比上一代更少。",ja:"しかし、子どもたちが仕事のために都市へ移るにつれ、世代ごとにその方言を話す人は減っています。",es:"Pero cada generación lo habla menos que la anterior, a medida que los hijos se mudan a las ciudades a trabajar.",ko:"하지만 자녀들이 일을 찾아 도시로 떠나면서, 세대마다 그 방언을 말하는 사람이 줄어들고 있습니다."},
+   {en:"A small museum is trying to preserve the language by recording stories from the oldest speakers.",zh:"一家小博物馆正试图通过录制最年长使用者讲述的故事来保存这门语言。",ja:"小さな博物館が、最も高齢の話者たちの物語を録音することで、その言語を保存しようとしています。",es:"Un pequeño museo intenta preservar la lengua grabando historias de los hablantes más ancianos.",ko:"작은 박물관은 가장 나이 많은 화자들의 이야기를 녹음함으로써 그 언어를 보존하려고 합니다."},
+   {en:"Few young people are fluent now, although many understand their grandparents perfectly.",zh:"如今很少有年轻人能流利地说方言，尽管许多人完全能听懂祖父母的话。",ja:"今では流暢に話せる若者はほとんどいませんが、多くの人は祖父母の言葉を完全に理解しています。",es:"Hoy pocos jóvenes lo hablan con fluidez, aunque muchos entienden perfectamente a sus abuelos.",ko:"이제 유창하게 말하는 젊은이는 거의 없지만, 많은 사람이 조부모의 말을 완전히 이해합니다."},
+   {en:"For them, the dialect is not just words; it is a heritage that connects them to home.",zh:"对他们来说，方言不只是词语；它是把他们与家乡连接起来的文化遗产。",ja:"彼らにとって、その方言は単なる言葉ではありません。故郷と結びつける遺産なのです。",es:"Para ellos, el dialecto no son solo palabras: es un patrimonio que los conecta con su hogar.",ko:"그들에게 방언은 단순한 단어가 아닙니다. 고향과 이어 주는 문화유산입니다."}]}
+];
+// CEFR reading level: A2/B1/B2/C1, three passages each. Chosen on
+// Home, kept in localStorage; Read rotates within the level, and
+// generated stories follow it. B2 is the default (the original
+// passages), so returning readers see no change until they switch.
+const LEVELS=["A2","B1","B2","C1"];
+let level=localStorage.getItem("wr-level");
+if(!LEVELS.includes(level))level="B2";
+const levelIdxs=()=>PASSAGES.map((p,i)=>i).filter(i=>PASSAGES[i].level===level);
+// Restore the last passage by name; older saves only have an index
+// into the B2-only list, which now sits after the A2/B1 passages.
+let passageIdx=PASSAGES.findIndex(p=>
+ p.name===localStorage.getItem("wr-passage-name"));
+if(passageIdx<0){
+ const old=+localStorage.getItem("wr-passage");
+ passageIdx=old>=0&&old<3?old+6:levelIdxs()[0];}
+if(PASSAGES[passageIdx].level!==level)passageIdx=levelIdxs()[0];
 let DICT,LOCAL,SENTENCES;
 function setPassage(i){
  stopFullRead();
  passageIdx=((i%PASSAGES.length)+PASSAGES.length)%PASSAGES.length;
  const p=PASSAGES[passageIdx];
  DICT=p.dict;LOCAL=p.local;SENTENCES=p.sentences;
- try{localStorage.setItem("wr-passage",passageIdx);}catch(e){}
+ try{localStorage.setItem("wr-passage",passageIdx);
+  localStorage.setItem("wr-passage-name",p.name);}catch(e){}
  $("passageName").textContent="· "+p.name;
  renderPassage();renderHome();
 }
 function nextPassage(){
- hidePop();setPassage(passageIdx+1);setReadMode("passage");showView("read");
+ const idxs=levelIdxs(),pos=idxs.indexOf(passageIdx);
+ hidePop();setPassage(idxs[(pos+1)%idxs.length]);
+ setReadMode("passage");showView("read");
  show(L(`New passage: ${PASSAGES[passageIdx].name}. Your word bank is untouched — tap the new dotted words to add them.`,
   `新しい文章：${PASSAGES[passageIdx].name}。単語帳はそのままです。新しい点線の単語をタップして追加してください。`,`Nuevo texto: ${PASSAGES[passageIdx].name}. Tu banco de palabras queda igual: toca las nuevas palabras con puntos para añadirlas.`,`새 글: ${PASSAGES[passageIdx].name}. 단어장은 그대로예요. 새 점선 단어를 눌러 추가하세요.`));
+}
+function applyLevel(){
+ LEVELS.forEach(l=>
+  $("level"+l).classList.toggle("active",level===l));}
+function setLevel(l){
+ if(!LEVELS.includes(l)||l===level)return;
+ level=l;
+ try{localStorage.setItem("wr-level",l);}catch(e){}
+ hidePop();applyLevel();setPassage(levelIdxs()[0]);
+ show(L(`Reading level: ${l}. Passages and new stories now follow ${l}; your word bank is untouched.`,
+  `読解レベル：${l}。文章と新しい物語は${l}に合わせます。単語帳はそのままです。`,`Nivel de lectura: ${l}. Los textos y las historias nuevas seguirán el nivel ${l}; tu banco de palabras queda igual.`,`읽기 레벨: ${l}. 글과 새 이야기가 ${l} 수준에 맞춰져요. 단어장은 그대로예요.`));
 }
 
 // Definition language: "zh" shows Chinese glosses + sentence
@@ -531,6 +727,10 @@ function applyLang(){
  $("langLabel").textContent={ja:"Definitions · 意味の言語",
   es:"Definiciones · idioma",ko:"뜻 · 언어",
   en:"Definitions"}[mode]||"Definitions · 释义语言";
+ $("levelLabel").textContent={ja:"Reading level · 読解レベル",
+  es:"Nivel de lectura",ko:"읽기 레벨",
+  en:"Reading level"}[mode]||"Reading level · 阅读难度";
+ applyLevel();
  // Brand subtitle follows the language; in ja/es/ko mode no Chinese
  // copy remains on screen.
  const brand={ja:"単語の再生",es:"Palabras que renacen",
@@ -627,10 +827,10 @@ function renderHome(){
  $("homePassageName").textContent=p.name;
  const nWords=Object.keys(p.dict).length;
  $("homePassageMeta").textContent={
-  ja:`対象単語 ${nWords} 個 · B2 · 読みながら単語をタップ`,
-  es:`${nWords} palabras objetivo · B2 · toca las palabras mientras lees`,
-  ko:`목표 단어 ${nWords}개 · B2 · 읽으면서 단어를 눌러 보세요`
- }[glossLang()]||`${nWords} target words · B2 · tap words as you read`;
+  ja:`対象単語 ${nWords} 個 · ${p.level} · 読みながら単語をタップ`,
+  es:`${nWords} palabras objetivo · ${p.level} · toca las palabras mientras lees`,
+  ko:`목표 단어 ${nWords}개 · ${p.level} · 읽으면서 단어를 눌러 보세요`
+ }[glossLang()]||`${nWords} target words · ${p.level} · tap words as you read`;
  $("homeBankCount").textContent=learningWords().length;
  $("homeMissedCount").textContent=learningWords().filter(b=>b.wrong).length;
  $("continueCard").style.display=hasStory?"block":"none";
@@ -1244,20 +1444,21 @@ async function generateStory(){
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
   const r=await fetch("/word-rebirth/api/story",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
-   body:JSON.stringify({words:pool.map(b=>({word:b.word,sense:b.sense})),
+   body:JSON.stringify({level:level,
+    words:pool.map(b=>({word:b.word,sense:b.sense})),
     // Recent titles/scenes, so the next story lands somewhere new.
     avoid:history.slice(0,5).map(h=>
      (h.title||"")+(h.scene?" — scene: "+h.scene:""))})});
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
-  const note=L("B2 vocabulary","B2の語彙","Vocabulario B2","B2 어휘")+(data.scene?` · ${L("Scene","場面","Escena","장면")}: ${data.scene}`:"");
+  const note=L(level+" vocabulary",level+"の語彙","Vocabulario "+level,level+" 어휘")+(data.scene?` · ${L("Scene","場面","Escena","장면")}: ${data.scene}`:"");
   renderStory(data.story,data.counts||{},!!data.gate_passed,note,data.questions);
   const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
    title:storyTitle||L("Your words, reborn","単語が再生しました","Tus palabras renacen","단어가 다시 태어났어요"),date:new Date().toISOString(),
    words:Object.keys(data.counts||{}).length?Object.keys(data.counts):pool.map(b=>b.word),
    text:data.story,counts:data.counts||{},gatePassed:!!data.gate_passed,note,
-   scene:data.scene||"",
+   scene:data.scene||"",level:level,
    questions:JSON.parse(JSON.stringify(data.questions||[]))};
   currentEntry=entry;renderedStoryId=entry.id;
   history=[entry,...history].slice(0,20);persistHistory();renderHome();
@@ -1311,6 +1512,7 @@ $("chooseEn").onclick=()=>setLang("en");
 $("chooseJa").onclick=()=>setLang("ja");
 $("chooseEs").onclick=()=>setLang("es");
 $("chooseKo").onclick=()=>setLang("ko");
+LEVELS.forEach(l=>$("level"+l).onclick=()=>setLevel(l));
 applyLang();
 setPassage(passageIdx);save(); // persist normalised bank fields
 if(!lang)$("langOverlay").classList.add("open"); // first open: choose

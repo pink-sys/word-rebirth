@@ -10,7 +10,9 @@ Built for ForgeHacks December 2026 (AI + Education).
 
 ## The loop
 
-1. **Read** a B2 passage (three included) in the Read view. Tap **any**
+1. **Read** a passage at your CEFR level — A2, B1, B2, or C1,
+   three passages each (twelve included), chosen on Home — in the
+   Read view. Tap **any**
    word to see what it means *in this sentence*. Target words save
    automatically with that sense locked (charge = a fee, not electricity,
    not an accusation); any other word joins the word bank only if you
@@ -21,7 +23,9 @@ Built for ForgeHacks December 2026 (AI + Education).
    breakdown (main clause, subordinate clauses, modifiers, and how they
    fit together), for the moments when every word is familiar but the
    sentence still won't parse.
-3. **Generate**: saved words return inside a brand-new story. Scenes come
+3. **Generate**: saved words return inside a brand-new story
+   written at your chosen level (length, vocabulary band, and
+   sentence complexity follow it). Scenes come
    from a pool of 22 settings, avoiding your recent stories; at most six
    words per story, missed words first. A visible quality gate checks
    every target word appears at least twice in the story body (quiz
@@ -54,7 +58,8 @@ scheduler.
 ## How it works
 
 - `index.html` — the whole app: vanilla HTML/CSS/JS, no framework,
-  three views (Home / Read / Words).
+  three views (Home / Read / Words), twelve preset passages
+  (A2/B1/B2/C1 × 3) with five-language glosses and translations.
 - `server/proxy.py` — a small Python proxy. It calls the Unisound
   u2-flash model (OpenAI-compatible) for stories, definitions, and
   translations, and u2-tts for pronunciation (disk-cached), reading the

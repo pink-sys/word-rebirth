@@ -2,8 +2,11 @@
 """Word Rebirth story proxy. The API key lives ONLY in the server
 environment (UNISOUND_API_KEY), never in the page JS or the repo.
 Run:  UNISOUND_API_KEY=... python3 proxy.py   (listens on 127.0.0.1:8031)
-POST /api/story  {"words":[{"word":"charge","sense":"a fee or price"}, ...],
+POST /api/story  {"level":"B2",
+                  "words":[{"word":"charge","sense":"a fee or price"}, ...],
                   "avoid":["The Old Cabinet — scene: Fishing boat", ...]}
+"level" is the reader's CEFR level (A2/B1/B2/C1, default B2): story
+length, vocabulary band and sentence complexity follow it.
 -> {"story": "...", "questions": [{question, options, answer_index, word}],
     "questions_text": "...", "counts": {"charge": 2, ...},
     "gate_passed": true, "seconds": 5.6, "attempts": 1,
@@ -132,20 +135,36 @@ def pick_scene(avoid):
     del _recent_scenes[:-5]
     return scene
 
-def call_model(words, scene, avoid, retry_note=""):
+# Story difficulty per CEFR level: (learner, length/vocabulary rule).
+LEVEL_SPECS = {
+    "A2": ("a CEFR A2 learner",
+           "150-190 words, at least 95% common A1-A2 vocabulary, "
+           "short simple sentences, mostly present and past simple"),
+    "B1": ("a CEFR B1 learner",
+           "190-230 words, at least 95% common A2-B1 vocabulary, "
+           "simple sentences with some linking words "
+           "(because, but, so, when)"),
+    "B2": ("a CEFR B2 learner",
+           "220-260 words, at least 95% common B1-B2 vocabulary"),
+    "C1": ("a CEFR C1 learner",
+           "260-320 words, rich but clear vocabulary, varied "
+           "sentence structures including subordinate clauses"),
+}
+
+def call_model(words, scene, avoid, retry_note="", level="B2"):
     lines = "\n".join(f"- {w['word']} ({w['sense']})" for w in words)
     avoid_note = ""
     if avoid:
         avoid_note = ("- Do not reuse the setting, characters, or title "
                       "pattern of these recent stories: "
                       + "; ".join(f'"{a}"' for a in avoid) + ".\n")
+    learner, band = LEVEL_SPECS.get(level, LEVEL_SPECS["B2"])
     prompt = ("You are the story engine of an English vocabulary app. "
-              "Write a short story for a CEFR B2 learner.\n\n"
+              f"Write a short story for {learner}.\n\n"
               f"Target words (use each at least twice in the story itself, "
               f"in the exact sense given):\n{lines}\n\n"
               "Rules:\n"
-              "- First line: a short title. Then the story, 220-260 words, "
-              "at least 95% common B1-B2 vocabulary.\n"
+              f"- First line: a short title. Then the story, {band}.\n"
               f"- Set the whole story in this scene: {scene[1]}. It must be "
               "a different scene from where the words were met, and it must "
               "not be a café, a bakery, or a small shop.\n"
@@ -158,7 +177,8 @@ def call_model(words, scene, avoid, retry_note=""):
               "A) <option>\nB) <option>\nC) <option>\nD) <option>\n"
               "Answer: <letter>\n"
               "Word: <the one target word this question tests>\n"
-              "- The questions must be about this story's characters and events."
+              "- The questions must be about this story's characters and events, "
+              "at the same level as the story."
               + retry_note)
     return chat(prompt, timeout=120)
 
@@ -410,18 +430,20 @@ def counts(text, words):
                                       text, re.I))
             for w in words}
 
-def generate(words, avoid=None):
+def generate(words, avoid=None, level="B2"):
     """Up to MAX_ATTEMPTS tries; keep the best (fewest missing words).
     One scene is drawn per request and kept across quality-gate retries."""
     words = list(words)[:MAX_WORDS]
     avoid = [str(a).strip()[:120] for a in (avoid or [])
              if str(a).strip()][:5]
+    if level not in LEVEL_SPECS:
+        level = "B2"
     scene = pick_scene(avoid)
     best = None
     total_secs = 0.0
     retry_note = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        text, secs = call_model(words, scene, avoid, retry_note)
+        text, secs = call_model(words, scene, avoid, retry_note, level)
         total_secs += secs
         story_raw, qtext = split_story_questions(text)
         story = strip_markdown(story_raw)
@@ -434,7 +456,7 @@ def generate(words, avoid=None):
                   "gate_passed": not missing,
                   "seconds": round(total_secs, 1),
                   "attempts": attempt,
-                  "scene": scene[0]}
+                  "scene": scene[0], "level": level}
         if best is None or len(missing) < len(best[0]):
             best = (missing, result)
         if not missing:
@@ -596,7 +618,8 @@ class H(BaseHTTPRequestHandler):
                 avoid = body.get("avoid")
                 self._send(200, generate(
                     body["words"],
-                    avoid if isinstance(avoid, list) else []))
+                    avoid if isinstance(avoid, list) else [],
+                    str(body.get("level", "B2"))))
         except ValueError:
             self._send(400, {"error": "bad input or unusable reply"})
         except Exception as e:  # upstream failure: honest error, no key leak
