@@ -112,6 +112,18 @@ h1 .zh{white-space:nowrap}
   font:600 12px/1.5 system-ui,sans-serif}
 #bank li .know{margin-left:auto}
 #bank li.empty{justify-content:center;color:var(--muted);border-style:dashed;background:transparent}
+.bank-section{font:700 13px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);margin:18px 0 10px}
+.bank-section:first-of-type{margin-top:4px}
+#bank li .progress{font:600 12.5px/1.5 system-ui,sans-serif;color:var(--accent);
+  letter-spacing:.15em;white-space:nowrap}
+#graduated{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+#graduated li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+  background:#f3f1ea;border:1px solid var(--line);border-radius:14px;padding:10px 14px;
+  color:var(--muted)}
+#graduated li b{font-size:17px;color:#6b7280}
+#graduated li .restore{margin-left:auto;padding:6px 12px;font-size:12.5px}
+.tag.grad{background:var(--accent-2);color:var(--accent)}
 
 /* buttons */
 button{font:600 14px/1 system-ui,sans-serif;padding:11px 18px;border-radius:999px;
@@ -240,7 +252,9 @@ button.small{padding:7px 12px;font-size:12.5px}
 </section>
 
 <section class="view" id="view-words">
-<div class="card" id="bankCard"><h2>Word bank <span id="count"></span></h2><ul id="bank"></ul>
+<div class="card" id="bankCard"><h2>Word bank <span id="count"></span></h2>
+<h3 class="bank-section">Learning</h3><ul id="bank"></ul>
+<div id="gradWrap" style="display:none"><h3 class="bank-section">Graduated 🎓</h3><ul id="graduated"></ul></div>
 <div class="actions"><button class="gen-btn" id="gen">Generate a new story</button></div></div>
 </section>
 </div>
@@ -377,6 +391,15 @@ function nextPassage(){
 }
 
 let bank=JSON.parse(localStorage.getItem("wr-bank")||"[]");
+// Graduation: streak = correct answers in a row; 3 in a row (or the
+// "I know this now" self-rating) graduates a word out of the story
+// pool. Old saved entries may lack the fields — default them, and
+// honour the old known counter (3+ self-ratings already graduated).
+bank.forEach(b=>{
+ if(b.streak==null)b.streak=Math.min(b.known||0,3);
+ if(b.graduated==null)b.graduated=(b.known||0)>=3;});
+const learningWords=()=>bank.filter(b=>!b.graduated);
+function graduate(b){b.streak=3;b.graduated=true;b.priority=0;}
 let suppressClickUntil=0;
 // Definition cache: memory + localStorage, so a word is never looked
 // up twice. Keyed by word (the sense we keep is the one first met).
@@ -405,8 +428,8 @@ function renderHome(){
  $("homePassageName").textContent=p.name;
  $("homePassageMeta").textContent=
   `${Object.keys(p.dict).length} target words · B2 · tap words as you read`;
- $("homeBankCount").textContent=bank.length;
- $("homeMissedCount").textContent=bank.filter(b=>b.wrong).length;
+ $("homeBankCount").textContent=learningWords().length;
+ $("homeMissedCount").textContent=learningWords().filter(b=>b.wrong).length;
  $("continueCard").style.display=hasStory?"block":"none";
  if(hasStory)$("continueTitle").textContent=storyTitle||"Your words, reborn";
 }
@@ -474,12 +497,12 @@ function showPop(w,d,el,state,context){
   (d.locked?`<div class="pop-locked">Sense locked: ${esc(d.locked)}</div>`:"")+
   (state==="add"
    ?`<div class="pop-add"><button id="popAdd">Add to word bank</button></div>`
-   :`<div class="pop-saved">${state==="already"?"Already in your word bank ✓":"Saved to your word bank ✓"}</div>`);
+   :`<div class="pop-saved">${state==="graduated"?"Graduated 🎓 — restore it in Words to learn it again":state==="already"?"Already in your word bank ✓":"Saved to your word bank ✓"}</div>`);
  placePop(el);
  const btn=$("popAdd");
  if(btn)btn.onclick=()=>{
   if(!bank.some(b=>b.word===w))
-   bank.push({word:w,sense:d.sense,zh:d.zh,context:context,priority:1,wrong:0,known:0});
+   bank.push({word:w,sense:d.sense,zh:d.zh,context:context,priority:1,wrong:0,known:0,streak:0,graduated:false});
   save();refreshSavedMarks();
   btn.parentElement.outerHTML=`<div class="pop-saved">Saved to your word bank ✓</div>`;};
 }
@@ -542,8 +565,8 @@ async function tapWord(w,sentence,el,useLocal){
  const locked=DICT[w]||(entry?{pos:"",sense:entry.sense,zh:entry.zh}:null);
  if(locked){ // target / already-saved word: sense locked, auto-saved
   if(!entry)bank.push({word:w,sense:locked.sense,zh:locked.zh,
-   context:sentence,priority:1,wrong:0,known:0});
-  showPop(w,locked,el,entry?"already":"saved",sentence);
+   context:sentence,priority:1,wrong:0,known:0,streak:0,graduated:false});
+  showPop(w,locked,el,entry?(entry.graduated?"graduated":"already"):"saved",sentence);
   save();refreshSavedMarks();return;}
  // Any other word: look it up in this sentence, save only via Add.
  // The local mini-dictionary is passage-specific, so story words go
@@ -570,12 +593,24 @@ async function tapWord(w,sentence,el,useLocal){
  }
  showPop(w,d,el,"add",sentence);
 }
-function renderBank(){$("count").textContent=`(${bank.length})`;renderHome();
- $("bank").innerHTML=bank.slice().sort((a,b)=>b.priority-a.priority).map(b=>
-  `<li><b>${b.word}</b> <span class="zh">${b.zh}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
-   <button class="ghost know" onclick="know('${b.word}')">I know this now</button></li>`).join("")||'<li class="empty">No words yet — tap one while reading.</li>';}
-window.know=w=>{const b=bank.find(x=>x.word===w);b.known++;b.priority=Math.max(0,b.priority-1);
- show(b.known>=3?`"${w}" graduated — three good rounds, it leaves the rotation.`:`"${w}" deprioritised: longer interval before it returns.`);save();};
+function renderBank(){
+ const learning=learningWords(),graduated=bank.filter(b=>b.graduated);
+ $("count").textContent=`(${learning.length})`;renderHome();
+ $("bank").innerHTML=learning.slice().sort((a,b)=>b.priority-a.priority).map(b=>
+  `<li><b>${esc(b.word)}</b> <span class="zh">${esc(b.zh)}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
+   <span class="progress" title="Correct in a row">${"●".repeat(b.streak||0)}${"○".repeat(3-(b.streak||0))} ${b.streak||0}/3</span>
+   <button class="ghost know" onclick="know('${esc(b.word)}')">I know this now</button></li>`).join("")
+  ||'<li class="empty">Nothing learning right now — read a passage and tap words to add some.</li>';
+ $("gradWrap").style.display=graduated.length?"block":"none";
+ $("graduated").innerHTML=graduated.map(b=>
+  `<li><b>${esc(b.word)}</b> <span class="zh">${esc(b.zh)}</span> <span class="tag grad">🎓 graduated</span>
+   <button class="ghost restore" onclick="restoreWord('${esc(b.word)}')">Restore</button></li>`).join("");}
+window.know=w=>{const b=bank.find(x=>x.word===w);if(!b||b.graduated)return;
+ b.known=(b.known||0)+1;graduate(b);
+ show(`🎓 "${w}" graduated — it leaves the story rotation. Restore it in Words any time.`);save();};
+window.restoreWord=w=>{const b=bank.find(x=>x.word===w);if(!b)return;
+ b.graduated=false;b.streak=0;b.wrong=0;b.priority=1;
+ show(`"${w}" is back in Learning — it will return in the next story.`);save();};
 $("next").onclick=nextPassage;
 // Story generation goes through the server proxy (/word-rebirth/api/story);
 // the API key lives only on the server, never in this file.
@@ -640,15 +675,27 @@ function renderQuiz(questions){
   +(qs.length?"":`<p class="hint">Self-check fallback: the story's questions could not be read this time.</p>`);
  $("quiz").querySelectorAll("button[data-q]").forEach(btn=>btn.onclick=()=>{
   const q=quizState[+btn.dataset.q],oi=+btn.dataset.o;
+  if(q.answered)return; // one answer per question: no streak farming
+  q.answered=true;
+  $("quiz").querySelectorAll(`button[data-q="${btn.dataset.q}"]`)
+   .forEach(x=>x.disabled=true);
   const known=q.answer_index!=null&&q.answer_index>=0;
   const ok=known?oi===q.answer_index:oi===0;
   btn.classList.add(ok?"correct":"wrong");
   const fb=$("fb-"+btn.dataset.q);
-  if(ok){fb.textContent=q.fallback?"Good — words you know sink down the list.":
+  const b=q.word?bank.find(x=>x.word===q.word&&!x.graduated):null;
+  if(ok){
+   if(b){b.streak=(b.streak||0)+1;
+    if(b.streak>=3){graduate(b);save();
+     fb.textContent=`Correct — 🎓 "${q.word}" graduated! Three in a row, so it leaves the story rotation.`;
+     show(`🎓 "${q.word}" graduated`);}
+    else{save();
+     fb.textContent=`Correct. "${q.word}" is at ${b.streak}/3 — ${3-b.streak} more in a row and it graduates.`;}}
+   else fb.textContent=q.fallback?"Good — words you know sink down the list.":
     "Correct. Words you know sink down the list; only missed words jump the queue.";}
-  else if(q.word&&bank.some(b=>b.word===q.word)){
-   const b=bank.find(x=>x.word===q.word);b.wrong++;b.priority=9;save();
-   fb.textContent=`Not quite. "${q.word}" is now first in line — it will return in a different scene.`;}
+  else if(b){
+   b.streak=0;b.wrong++;b.priority=9;save();
+   fb.textContent=`Not quite. "${q.word}" resets to 0/3 and is now first in line — it will return in a different scene.`;}
   else fb.textContent=q.fallback?
    "That's fine — generate another story and the words will come back in a new scene.":
    "Not quite — the missed word will return first in the next story.";});}
@@ -660,14 +707,17 @@ function mockStory(){
     answer_index:1,word:"subtle"}]);}
 window.mockStory=mockStory;
 async function generateStory(){
- if(!bank.length)return show("Save a word first.");
+ const pool=learningWords();
+ if(!pool.length)return show(bank.length?
+  "All your words have graduated 🎓 — read a passage and tap new words to keep going.":
+  "No words yet — read a passage first and tap words to save them.");
  const btns=[...document.querySelectorAll(".gen-btn")],labels=btns.map(b=>b.textContent);
  btns.forEach(b=>{b.disabled=true;b.textContent="Generating…";});
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
   const r=await fetch("/word-rebirth/api/story",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
-   body:JSON.stringify({words:bank.slice().sort((a,b)=>b.priority-a.priority)
+   body:JSON.stringify({words:pool.slice().sort((a,b)=>b.priority-a.priority)
     .map(b=>({word:b.word,sense:b.sense}))})});
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
@@ -695,8 +745,11 @@ $("gateToggle").onclick=()=>{
  $("gateToggle").setAttribute("aria-expanded",open);
  const arrow=$("gateToggle").querySelector(".gate-arrow");
  if(arrow)arrow.textContent=open?"▾":"▸";};
-window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w);
- if(b&&!ok){b.wrong++;b.priority=9;show(`Not quite. "${w}" is now first in line — it will return in a different scene.`);}
+window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w&&!x.graduated);
+ if(b&&!ok){b.streak=0;b.wrong++;b.priority=9;show(`Not quite. "${w}" resets to 0/3 and is now first in line — it will return in a different scene.`);}
+ else if(b){b.streak=(b.streak||0)+1;
+  if(b.streak>=3){graduate(b);show(`🎓 "${w}" graduated`);}
+  else show(`Correct. "${w}" is at ${b.streak}/3.`);}
  else show("Correct. Words you know sink down the list; only missed words jump the queue.");save();};
 ["contextmenu","selectstart"].forEach(ev=>{
  $("passageCard").addEventListener(ev,e=>e.preventDefault());
@@ -706,5 +759,5 @@ document.addEventListener("selectionchange",()=>{
  if(sel&&!sel.isCollapsed&&sel.anchorNode&&
     ($("passageCard").contains(sel.anchorNode)||
      $("story").contains(sel.anchorNode)))sel.removeAllRanges();});
-setPassage(passageIdx);renderBank();
+setPassage(passageIdx);save(); // persist normalised bank fields
 </script></body></html>
