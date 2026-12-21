@@ -37,6 +37,10 @@ KEY = os.environ.get("UNISOUND_API_KEY", "")
 BASE = os.environ.get("UNISOUND_BASE", "https://maas-api.unisound.com/v1")
 MODEL = os.environ.get("UNISOUND_MODEL", "u2-flash")
 MAX_ATTEMPTS = 3
+# Insurance: the page already picks at most 6 words (missed first);
+# a bigger list makes the quality gate fail and retries double the
+# wait, so anything beyond 6 is dropped here too.
+MAX_WORDS = 6
 
 # Scene pool: (label returned to the page, setting given to the model,
 # keywords that mark the scene as used in an "avoid" title/scene string).
@@ -269,6 +273,7 @@ def counts(text, words):
 def generate(words, avoid=None):
     """Up to MAX_ATTEMPTS tries; keep the best (fewest missing words).
     One scene is drawn per request and kept across quality-gate retries."""
+    words = list(words)[:MAX_WORDS]
     avoid = [str(a).strip()[:120] for a in (avoid or [])
              if str(a).strip()][:5]
     scene = pick_scene(avoid)

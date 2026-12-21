@@ -418,6 +418,17 @@ bank.forEach(b=>{
  if(b.streak==null)b.streak=Math.min(b.known||0,3);
  if(b.graduated==null)b.graduated=(b.known||0)>=3;});
 const learningWords=()=>bank.filter(b=>!b.graduated);
+// Generation picks at most 6 words: with 10 in the bank the quality
+// gate (each word at least twice) rarely passes first try, and every
+// retry doubles the wait. Missed words first, then lowest streak,
+// then earliest saved (bank array order is insertion order).
+// Graduated words never enter the pool.
+const MAX_STORY_WORDS=6;
+function compareWords(a,b){
+ return (b.wrong>0)-(a.wrong>0)||(a.streak||0)-(b.streak||0)
+  ||bank.indexOf(a)-bank.indexOf(b);}
+const storyPool=()=>learningWords().slice().sort(compareWords)
+ .slice(0,MAX_STORY_WORDS);
 function graduate(b){b.streak=3;b.graduated=true;b.priority=0;}
 let suppressClickUntil=0;
 // Definition cache: memory + localStorage, so a word is never looked
@@ -653,7 +664,7 @@ async function tapWord(w,sentence,el,useLocal){
 function renderBank(){
  const learning=learningWords(),graduated=bank.filter(b=>b.graduated);
  $("count").textContent=`(${learning.length})`;renderHome();
- $("bank").innerHTML=learning.slice().sort((a,b)=>b.priority-a.priority).map(b=>
+ $("bank").innerHTML=learning.slice().sort(compareWords).map(b=>
   `<li><b>${esc(b.word)}</b> <span class="zh">${esc(b.zh)}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
    <span class="progress" title="Correct in a row">${"●".repeat(b.streak||0)}${"○".repeat(3-(b.streak||0))} ${b.streak||0}/3</span>
    <button class="ghost know" onclick="know('${esc(b.word)}')">I know this now</button></li>`).join("")
@@ -765,18 +776,22 @@ function mockStory(){
     answer_index:1,word:"subtle"}]);}
 window.mockStory=mockStory;
 async function generateStory(){
- const pool=learningWords();
+ const learning=learningWords(),pool=storyPool();
  if(!pool.length)return show(bank.length?
   "All your words have graduated 🎓 — read a passage and tap new words to keep going.":
   "No words yet — read a passage first and tap words to save them.");
  const btns=[...document.querySelectorAll(".gen-btn")],labels=btns.map(b=>b.textContent);
- btns.forEach(b=>{b.disabled=true;b.textContent="Generating…";});
+ btns.forEach(b=>{b.disabled=true;
+  b.textContent=`Generating with ${pool.length} word${pool.length>1?"s":""}…`;});
+ show(`This story uses ${pool.length} of your ${learning.length} learning words: `
+  +pool.map(b=>b.word).join(", ")
+  +(learning.length>pool.length?
+   " — missed words first, the rest wait for the next story.":"."));
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
   const r=await fetch("/word-rebirth/api/story",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
-   body:JSON.stringify({words:pool.slice().sort((a,b)=>b.priority-a.priority)
-    .map(b=>({word:b.word,sense:b.sense})),
+   body:JSON.stringify({words:pool.map(b=>({word:b.word,sense:b.sense})),
     // Recent titles/scenes, so the next story lands somewhere new.
     avoid:history.slice(0,5).map(h=>
      (h.title||"")+(h.scene?" — scene: "+h.scene:""))})});
