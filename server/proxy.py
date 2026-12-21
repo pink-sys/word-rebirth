@@ -20,16 +20,19 @@ question does not inflate the count). On failure, retry up to twice more
 Markdown the model emits (**bold**, # headings) is stripped server-side;
 the page strips again defensively.
 
-POST /api/define  {"word": "budget", "sentence": "...the sentence...", "lang": "zh"|"en"|"ja"}
--> {"word": "budget", "pos": "n.", "sense_en": "...", "sense_zh": "...", "sense_ja": "..."}
-The sense is the one the word carries in that sentence; all three glosses
+POST /api/define  {"word": "budget", "sentence": "...the sentence...",
+                   "lang": "zh"|"en"|"ja"|"es"|"ko"}
+-> {"word": "budget", "pos": "n.", "sense_en": "...", "sense_zh": "...",
+    "sense_ja": "...", "sense_es": "...", "sense_ko": "..."}
+The sense is the one the word carries in that sentence; all five glosses
 come back in one call, "lang" says which one the reader needs.
 
-POST /api/translate  {"sentence": "...", "lang": "zh"|"en"|"ja"}
+POST /api/translate  {"sentence": "...", "lang": "zh"|"en"|"ja"|"es"|"ko"}
 -> {"zh": "...", "structure": "主句：...\\n..."} or
    {"en": "...", "structure": "Main clause: ...\\n..."}
 Long-press sentence help: Chinese translation by default, or a
-simple-English paraphrase, or a Japanese translation. The
+simple-English paraphrase, or a Japanese / Spanish / Korean
+translation. The
 same single model call also breaks the sentence into main clause /
 subordinate clauses / modifiers plus a one-line explanation, in the
 reader's language. Cached both sides, per language.
@@ -182,7 +185,7 @@ def define(word, sentence, lang="zh"):
     key = (word, sentence)
     if key in _define_cache:
         return _define_cache[key]
-    if lang not in ("zh", "en", "ja"):
+    if lang not in ("zh", "en", "ja", "es", "ko"):
         lang = "zh"
     prompt = ("You are the dictionary of an English vocabulary app for a "
               "CEFR B2 learner.\n"
@@ -191,10 +194,13 @@ def define(word, sentence, lang="zh"):
               "context (not its other senses)?\n"
               "Reply with ONLY a JSON object, no markdown, in this shape:\n"
               '{"pos": "n.", "sense_en": "a short simple-English meaning", '
-              '"sense_zh": "简短中文释义", "sense_ja": "短い日本語の意味"}\n'
+              '"sense_zh": "简短中文释义", "sense_ja": "短い日本語の意味", '
+              '"sense_es": "significado breve en español", '
+              '"sense_ko": "짧은 한국어 뜻"}\n'
               "pos is one of n. / v. / adj. / adv. / prep. / pron. / "
               "conj. / det. / interj. Keep sense_en under 12 words; "
-              "sense_zh and sense_ja are short glosses of the same sense.")
+              "sense_zh, sense_ja, sense_es and sense_ko are short "
+              "glosses of the same sense.")
     text, _ = chat(prompt, timeout=60)
     m = re.search(r"\{.*\}", text, re.S)
     if not m:
@@ -204,10 +210,13 @@ def define(word, sentence, lang="zh"):
            "pos": str(d.get("pos", "")).strip()[:12],
            "sense_en": strip_markdown(str(d.get("sense_en", "")))[:160],
            "sense_zh": strip_markdown(str(d.get("sense_zh", "")))[:80],
-           "sense_ja": strip_markdown(str(d.get("sense_ja", "")))[:80]}
+           "sense_ja": strip_markdown(str(d.get("sense_ja", "")))[:80],
+           "sense_es": strip_markdown(str(d.get("sense_es", "")))[:80],
+           "sense_ko": strip_markdown(str(d.get("sense_ko", "")))[:80]}
     # The gloss the reader asked for must be there; the others ride
     # along for language switching but may be empty on a bad reply.
-    need = {"zh": "sense_zh", "ja": "sense_ja"}.get(lang)
+    need = {"zh": "sense_zh", "ja": "sense_ja",
+            "es": "sense_es", "ko": "sense_ko"}.get(lang)
     if not out["sense_en"] or (need and not out[need]):
         raise ValueError("incomplete definition")
     _define_cache[key] = out
@@ -219,7 +228,7 @@ def translate(sentence, lang="zh"):
     sentence = " ".join(str(sentence or "").split())[:500]
     if not sentence or not re.search(r"[A-Za-z]", sentence):
         raise ValueError("bad sentence")
-    if lang not in ("zh", "en", "ja"):
+    if lang not in ("zh", "en", "ja", "es", "ko"):
         lang = "zh"
     key = (sentence, lang)
     if key in _translate_cache:
@@ -263,6 +272,43 @@ def translate(sentence, lang="zh"):
                   "前置詞句など）。単純な一文なら、無理に分けず"
                   "主語＋動詞を一行で説明してください。日本語で説明し、"
                   "構造部分は全体で180字以内にしてください。")
+    elif lang == "es":
+        prompt = ("Ayudas a un estudiante de inglés de nivel CEFR B2 "
+                  "a leer frases en inglés.\n"
+                  f'Frase: "{sentence}"\n'
+                  "Responde SOLO con un objeto JSON, sin markdown, "
+                  "con esta forma:\n"
+                  '{"text": "traducción natural y sencilla al español", '
+                  '"structure": "Oración principal: <fragmento exacto '
+                  'de la frase> (qué hace)\\n'
+                  'Subordinada/modificador: <fragmento exacto> '
+                  '(qué añade)\\n'
+                  'En resumen: <una frase sencilla que explique cómo '
+                  'encajan las partes>"}\n'
+                  "Reglas de estructura: 2-4 líneas, cita fragmentos "
+                  "exactos de la frase y nombra cada parte (oración "
+                  "principal, subordinada de relativo, de tiempo, de "
+                  "causa, participio, sintagma preposicional...). Si "
+                  "es una sola oración simple, dilo en una línea en "
+                  "vez de inventar partes. Explica en español, con "
+                  "un máximo de 90 palabras para toda la estructura.")
+    elif lang == "ko":
+        prompt = ("CEFR B2 영어 학습자가 영어 문장을 읽는 것을 "
+                  "돕습니다.\n"
+                  f'문장: "{sentence}"\n'
+                  "마크다운 없이 JSON 객체만 반환하세요. 형식:\n"
+                  '{"text": "자연스럽고 쉬운 한국어 번역", '
+                  '"structure": "주절: <문장의 정확한 부분> '
+                  '(역할 설명)\\n'
+                  '종속절/수식어: <문장의 정확한 부분> '
+                  '(무엇을 보충하는지)\\n'
+                  '한마디로: <각 부분이 어떻게 맞물리는지 한 문장으로>"}\n'
+                  "구조 규칙: 2~4줄로 쓰고, 문장의 정확한 부분을 "
+                  "인용하며, 각 부분의 종류를 밝히세요(주절, 관계절, "
+                  "시간 부사절, 이유 부사절, 분사구, 전치사구 등). "
+                  "단순한 한 문장이면 억지로 나누지 말고 주어+동사를 "
+                  "한 줄로 설명하세요. 한국어로 설명하고 구조 전체는 "
+                  "220자 이내로 하세요.")
     else:
         prompt = ("你帮助一位 CEFR B2 英语学习者读懂英文句子。\n"
                   f'句子："{sentence}"\n'

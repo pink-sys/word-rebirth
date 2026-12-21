@@ -15,9 +15,9 @@ Built for ForgeHacks December 2026 (AI + Education).
    automatically with that sense locked (charge = a fee, not electricity,
    not an accusation); any other word joins the word bank only if you
    tap "Add".
-2. **Long-press** a sentence for a full-sentence translation (Chinese
-   or Japanese; in English-only mode, a simple-English paraphrase)
-   plus a structure
+2. **Long-press** a sentence for a full-sentence translation (Chinese,
+   Japanese, Spanish, or Korean; in English-only mode, a
+   simple-English paraphrase) plus a structure
    breakdown (main clause, subordinate clauses, modifiers, and how they
    fit together), for the moments when every word is familiar but the
    sentence still won't parse.
@@ -35,9 +35,9 @@ Built for ForgeHacks December 2026 (AI + Education).
 
 Plus: hear any word, sentence, or the full text read aloud; keep your
 last 20 generated stories to re-read; export the word bank as CSV or
-Anki cards; definitions in Chinese, English-only, or Japanese
-(UI copy follows in Japanese mode), chosen on first open and
-switchable anytime.
+Anki cards; definitions in Chinese, English-only, Japanese, Spanish,
+or Korean (UI copy follows in Japanese, Spanish, and Korean modes),
+chosen on first open and switchable anytime.
 
 No account. Your word bank, progress, and story history live in your
 browser's localStorage. Story generation, in-context definitions,

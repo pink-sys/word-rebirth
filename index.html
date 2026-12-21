@@ -235,13 +235,13 @@ button.small{padding:7px 12px;font-size:12.5px}
 #gate{display:none;margin-top:8px}
 #gate.open{display:flex}
 
-/* definition language: 中文释义 / English only / 日本語 */
+/* definition language: 中文释义 / English only / 日本語 / Español / 한국어 */
 .lang-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 0;
   font:600 13px/1.4 system-ui,sans-serif;color:var(--muted)}
-.lang-toggle{display:inline-flex;background:rgba(255,253,248,.85);
-  border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang-toggle{display:inline-flex;flex-wrap:wrap;max-width:100%;background:rgba(255,253,248,.85);
+  border:1px solid var(--line);border-radius:22px;padding:3px}
 .lang-toggle button{background:transparent;border:none;color:var(--muted);
-  padding:7px 14px;font-size:13px;border-radius:999px;box-shadow:none}
+  padding:7px 11px;font-size:13px;border-radius:999px;box-shadow:none}
 .lang-toggle button:hover{background:var(--accent-2);box-shadow:none}
 .lang-toggle button.active{background:var(--accent);color:#fff}
 #langOverlay{position:fixed;inset:0;z-index:60;display:none;
@@ -272,7 +272,7 @@ button.small{padding:7px 12px;font-size:12.5px}
   </div>
   <div class="lang-row"><span id="langLabel">Definitions · 释义语言</span>
     <span class="lang-toggle" role="group" aria-label="Definition language">
-      <button id="langZh" type="button">中文释义</button><button id="langEn" type="button">English only</button><button id="langJa" type="button">日本語</button>
+      <button id="langZh" type="button">中文释义</button><button id="langEn" type="button">English only</button><button id="langJa" type="button">日本語</button><button id="langEs" type="button">Español</button><button id="langKo" type="button">한국어</button>
     </span>
   </div>
 </header>
@@ -342,121 +342,123 @@ button.small{padding:7px 12px;font-size:12.5px}
 <div id="langOverlay" role="dialog" aria-modal="true" aria-label="Choose definition language">
   <div class="lang-card">
     <h2>Word Rebirth <span class="zh">生词重生</span></h2>
-    <p>Which language should word definitions use?<br>单词释义用哪种语言？<br>単語の意味はどの言語で表示しますか？<br>You can switch any time on Home.</p>
+    <p>Which language should word definitions use?<br>单词释义用哪种语言？<br>単語の意味はどの言語で表示しますか？<br>¿En qué idioma quieres las definiciones?<br>단어 뜻은 어떤 언어로 표시할까요?<br>You can switch any time on Home.</p>
     <div class="lang-choices">
       <button id="chooseZh" type="button">中文释义</button>
       <button id="chooseEn" type="button" class="ghost">English only</button>
       <button id="chooseJa" type="button" class="ghost">日本語</button>
+      <button id="chooseEs" type="button" class="ghost">Español</button>
+      <button id="chooseKo" type="button" class="ghost">한국어</button>
     </div>
   </div>
 </div>
 
 <script>
 const DICT1={
- charge:{pos:"n.",sense:"a fee or price",zh:"收费、费用",ja:"料金",locked:"NOT electricity, NOT an accusation"},
- reluctant:{pos:"adj.",sense:"unwilling",zh:"不情愿的",ja:"気が進まない"},
- allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出",ja:"割り当てる"},
- inevitable:{pos:"adj.",sense:"certain to happen",zh:"不可避免的",ja:"避けられない"},
- subtle:{pos:"adj.",sense:"not obvious, delicate",zh:"微妙的、不易察觉的",ja:"微妙な、気づきにくい"}};
+ charge:{pos:"n.",sense:"a fee or price",zh:"收费、费用",ja:"料金",es:"cargo, tarifa",ko:"요금",locked_es:"NO es electricidad ni una acusación",locked_ko:"전기나 고발이 아님",locked:"NOT electricity, NOT an accusation"},
+ reluctant:{pos:"adj.",sense:"unwilling",zh:"不情愿的",ja:"気が進まない",es:"reacio, sin ganas",ko:"꺼리는, 마지못해 하는"},
+ allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出",ja:"割り当てる",es:"asignar",ko:"배정하다"},
+ inevitable:{pos:"adj.",sense:"certain to happen",zh:"不可避免的",ja:"避けられない",es:"inevitable",ko:"피할 수 없는"},
+ subtle:{pos:"adj.",sense:"not obvious, delicate",zh:"微妙的、不易察觉的",ja:"微妙な、気づきにくい",es:"sutil, poco evidente",ko:"미묘한, 알아차리기 어려운"}};
 // Built-in mini dictionary for the rest of the passage, so common words
 // answer instantly; anything missing goes to the server define API,
 // which reads the sense from the sentence. Senses here are the ones
 // these words carry in this passage.
 const LOCAL1={
- campus:{pos:"n.",sense:"the land and buildings of a school",zh:"校园",ja:"キャンパス"},
- print:{pos:"v.",sense:"to put words or pictures on paper",zh:"打印",ja:"印刷する"},
- shop:{pos:"n.",sense:"a small store",zh:"小店",ja:"小さな店"},
- used:{pos:"v.",sense:"did something regularly in the past (used to)",zh:"过去常常",ja:"以前はよく〜した（used to）"},
- free:{pos:"adj.",sense:"costing nothing",zh:"免费的",ja:"無料の"},
- students:{pos:"n.",sense:"people who study at a school",zh:"学生",ja:"学生"},
- last:{pos:"adj.",sense:"most recent",zh:"上一个的",ja:"前の"},
- month:{pos:"n.",sense:"one of the twelve parts of a year",zh:"月",ja:"月"},
- introduced:{pos:"v.",sense:"brought in something new",zh:"引入、推出",ja:"導入した"},
- small:{pos:"adj.",sense:"little in size or amount",zh:"小的",ja:"小さい"},
- every:{pos:"det.",sense:"each one, without exception",zh:"每一",ja:"どの〜も、毎〜"},
- page:{pos:"n.",sense:"one side of a sheet of paper",zh:"页",ja:"ページ"},
- many:{pos:"det.",sense:"a large number of",zh:"许多",ja:"多くの"},
- pay:{pos:"v.",sense:"to give money for something",zh:"付费",ja:"支払う"},
- first:{pos:"adv.",sense:"at the beginning",zh:"起初",ja:"最初は"},
- library:{pos:"n.",sense:"a place where books are kept for reading",zh:"图书馆",ja:"図書館"},
- decided:{pos:"v.",sense:"chose after thinking",zh:"决定",ja:"決めた"},
- monthly:{pos:"adj.",sense:"happening every month",zh:"每月的",ja:"毎月の"},
- printing:{pos:"n.",sense:"the act of printing pages",zh:"打印",ja:"印刷"},
- budget:{pos:"n.",sense:"money set aside for a purpose",zh:"预算",ja:"予算"},
- each:{pos:"det.",sense:"every one separately",zh:"每个",ja:"それぞれの"},
- class:{pos:"n.",sense:"a group of students taught together",zh:"班级",ja:"クラス"},
- change:{pos:"n.",sense:"the act of becoming different",zh:"变化",ja:"変化"},
- felt:{pos:"v.",sense:"seemed; gave a feeling",zh:"让人觉得",ja:"〜のように感じられた"},
- paper:{pos:"n.",sense:"material used for writing and printing",zh:"纸",ja:"紙"},
- ink:{pos:"n.",sense:"coloured liquid used for printing",zh:"墨",ja:"インク"},
- cost:{pos:"v.",sense:"to have a price",zh:"花费、价钱为",ja:"費用がかかる"},
- more:{pos:"adv.",sense:"a larger amount",zh:"更多",ja:"より多く"},
- year:{pos:"n.",sense:"twelve months",zh:"年",ja:"年"},
- old:{pos:"adj.",sense:"not new; used for a long time",zh:"旧的",ja:"古い"},
- machines:{pos:"n.",sense:"devices that do work",zh:"机器",ja:"機械"},
- broke:{pos:"v.",sense:"stopped working (break down)",zh:"出故障",ja:"故障した"},
- down:{pos:"adv.",sense:"part of 'break down': stop working",zh:"（与 break 连用）故障",ja:"故障して（break down）"},
- almost:{pos:"adv.",sense:"nearly, but not quite",zh:"几乎",ja:"ほとんど"},
- week:{pos:"n.",sense:"seven days",zh:"周",ja:"週"},
- still:{pos:"adv.",sense:"even so; up to now",zh:"仍然、不过",ja:"それでも"},
- problem:{pos:"n.",sense:"a difficulty",zh:"问题",ja:"問題"},
- remained:{pos:"v.",sense:"stayed; continued to exist",zh:"仍然存在",ja:"残っていた"},
- only:{pos:"adv.",sense:"just; no more than",zh:"只",ja:"〜だけ"},
- few:{pos:"det.",sense:"a small number of",zh:"几、少数",ja:"少数の"},
- pages:{pos:"n.",sense:"sheets of paper in a document",zh:"页（复数）",ja:"ページ"},
- ended:{pos:"v.",sense:"finished in a particular state (end up)",zh:"最终",ja:"最終的に〜になった"},
- same:{pos:"adj.",sense:"not different",zh:"相同的",ja:"同じ"},
- those:{pos:"pron.",sense:"the people or things mentioned",zh:"那些（人）",ja:"それらの（人）"},
- hundreds:{pos:"n.",sense:"several hundred",zh:"几百",ja:"数百"},
- nobody:{pos:"pron.",sense:"no person",zh:"没有人",ja:"誰も〜ない"},
- noticed:{pos:"v.",sense:"saw and became aware of",zh:"注意到",ja:"気づいた"},
- until:{pos:"conj.",sense:"up to the time when",zh:"直到",ja:"〜まで"},
- bills:{pos:"n.",sense:"papers asking for payment",zh:"账单",ja:"請求書"},
- arrived:{pos:"v.",sense:"came; were delivered",zh:"到达、寄到",ja:"届いた"}};
+ campus:{pos:"n.",sense:"the land and buildings of a school",zh:"校园",ja:"キャンパス",es:"campus",ko:"캠퍼스"},
+ print:{pos:"v.",sense:"to put words or pictures on paper",zh:"打印",ja:"印刷する",es:"imprimir",ko:"인쇄하다"},
+ shop:{pos:"n.",sense:"a small store",zh:"小店",ja:"小さな店",es:"tienda pequeña",ko:"작은 가게"},
+ used:{pos:"v.",sense:"did something regularly in the past (used to)",zh:"过去常常",ja:"以前はよく〜した（used to）",es:"solía (used to)",ko:"예전에는 자주 ~했다 (used to)"},
+ free:{pos:"adj.",sense:"costing nothing",zh:"免费的",ja:"無料の",es:"gratuito",ko:"무료의"},
+ students:{pos:"n.",sense:"people who study at a school",zh:"学生",ja:"学生",es:"estudiantes",ko:"학생들"},
+ last:{pos:"adj.",sense:"most recent",zh:"上一个的",ja:"前の",es:"anterior",ko:"지난"},
+ month:{pos:"n.",sense:"one of the twelve parts of a year",zh:"月",ja:"月",es:"mes",ko:"달"},
+ introduced:{pos:"v.",sense:"brought in something new",zh:"引入、推出",ja:"導入した",es:"introdujo",ko:"도입했다"},
+ small:{pos:"adj.",sense:"little in size or amount",zh:"小的",ja:"小さい",es:"pequeña",ko:"작은"},
+ every:{pos:"det.",sense:"each one, without exception",zh:"每一",ja:"どの〜も、毎〜",es:"cada",ko:"모든, 매~"},
+ page:{pos:"n.",sense:"one side of a sheet of paper",zh:"页",ja:"ページ",es:"página",ko:"페이지"},
+ many:{pos:"det.",sense:"a large number of",zh:"许多",ja:"多くの",es:"muchos",ko:"많은"},
+ pay:{pos:"v.",sense:"to give money for something",zh:"付费",ja:"支払う",es:"pagar",ko:"지불하다"},
+ first:{pos:"adv.",sense:"at the beginning",zh:"起初",ja:"最初は",es:"al principio",ko:"처음에는"},
+ library:{pos:"n.",sense:"a place where books are kept for reading",zh:"图书馆",ja:"図書館",es:"biblioteca",ko:"도서관"},
+ decided:{pos:"v.",sense:"chose after thinking",zh:"决定",ja:"決めた",es:"decidió",ko:"결정했다"},
+ monthly:{pos:"adj.",sense:"happening every month",zh:"每月的",ja:"毎月の",es:"mensual",ko:"매달의"},
+ printing:{pos:"n.",sense:"the act of printing pages",zh:"打印",ja:"印刷",es:"impresión",ko:"인쇄"},
+ budget:{pos:"n.",sense:"money set aside for a purpose",zh:"预算",ja:"予算",es:"presupuesto",ko:"예산"},
+ each:{pos:"det.",sense:"every one separately",zh:"每个",ja:"それぞれの",es:"cada uno",ko:"각각의"},
+ class:{pos:"n.",sense:"a group of students taught together",zh:"班级",ja:"クラス",es:"clase",ko:"학급"},
+ change:{pos:"n.",sense:"the act of becoming different",zh:"变化",ja:"変化",es:"cambio",ko:"변화"},
+ felt:{pos:"v.",sense:"seemed; gave a feeling",zh:"让人觉得",ja:"〜のように感じられた",es:"parecía, daba la sensación",ko:"~처럼 느껴졌다"},
+ paper:{pos:"n.",sense:"material used for writing and printing",zh:"纸",ja:"紙",es:"papel",ko:"종이"},
+ ink:{pos:"n.",sense:"coloured liquid used for printing",zh:"墨",ja:"インク",es:"tinta",ko:"잉크"},
+ cost:{pos:"v.",sense:"to have a price",zh:"花费、价钱为",ja:"費用がかかる",es:"costar",ko:"비용이 들다"},
+ more:{pos:"adv.",sense:"a larger amount",zh:"更多",ja:"より多く",es:"más",ko:"더 많이"},
+ year:{pos:"n.",sense:"twelve months",zh:"年",ja:"年",es:"año",ko:"해"},
+ old:{pos:"adj.",sense:"not new; used for a long time",zh:"旧的",ja:"古い",es:"viejas",ko:"오래된"},
+ machines:{pos:"n.",sense:"devices that do work",zh:"机器",ja:"機械",es:"máquinas",ko:"기계"},
+ broke:{pos:"v.",sense:"stopped working (break down)",zh:"出故障",ja:"故障した",es:"se averiaron",ko:"고장 났다"},
+ down:{pos:"adv.",sense:"part of 'break down': stop working",zh:"（与 break 连用）故障",ja:"故障して（break down）",es:"averiado (break down)",ko:"고장 나서 (break down)"},
+ almost:{pos:"adv.",sense:"nearly, but not quite",zh:"几乎",ja:"ほとんど",es:"casi",ko:"거의"},
+ week:{pos:"n.",sense:"seven days",zh:"周",ja:"週",es:"semana",ko:"주"},
+ still:{pos:"adv.",sense:"even so; up to now",zh:"仍然、不过",ja:"それでも",es:"aun así",ko:"그래도"},
+ problem:{pos:"n.",sense:"a difficulty",zh:"问题",ja:"問題",es:"problema",ko:"문제"},
+ remained:{pos:"v.",sense:"stayed; continued to exist",zh:"仍然存在",ja:"残っていた",es:"seguía existiendo",ko:"남아 있었다"},
+ only:{pos:"adv.",sense:"just; no more than",zh:"只",ja:"〜だけ",es:"solo",ko:"오직 ~만"},
+ few:{pos:"det.",sense:"a small number of",zh:"几、少数",ja:"少数の",es:"pocos",ko:"몇몇의, 적은 수의"},
+ pages:{pos:"n.",sense:"sheets of paper in a document",zh:"页（复数）",ja:"ページ",es:"páginas",ko:"페이지들"},
+ ended:{pos:"v.",sense:"finished in a particular state (end up)",zh:"最终",ja:"最終的に〜になった",es:"acabaron",ko:"결국 ~하게 되었다"},
+ same:{pos:"adj.",sense:"not different",zh:"相同的",ja:"同じ",es:"mismo",ko:"같은"},
+ those:{pos:"pron.",sense:"the people or things mentioned",zh:"那些（人）",ja:"それらの（人）",es:"esos, quienes",ko:"그 사람들"},
+ hundreds:{pos:"n.",sense:"several hundred",zh:"几百",ja:"数百",es:"cientos",ko:"수백"},
+ nobody:{pos:"pron.",sense:"no person",zh:"没有人",ja:"誰も〜ない",es:"nadie",ko:"아무도 ~하지 않다"},
+ noticed:{pos:"v.",sense:"saw and became aware of",zh:"注意到",ja:"気づいた",es:"se dio cuenta",ko:"알아차렸다"},
+ until:{pos:"conj.",sense:"up to the time when",zh:"直到",ja:"〜まで",es:"hasta que",ko:"~할 때까지"},
+ bills:{pos:"n.",sense:"papers asking for payment",zh:"账单",ja:"請求書",es:"facturas",ko:"청구서"},
+ arrived:{pos:"v.",sense:"came; were delivered",zh:"到达、寄到",ja:"届いた",es:"llegaron",ko:"도착했다"}};
 const SENTENCES1=[
- {en:"The campus print shop used to be free for students, but last month it introduced a small charge for every page.",zh:"校园打印店以前对学生免费，但上个月开始每页收取一小笔费用。",ja:"キャンパスの印刷店は以前学生には無料でしたが、先月から1ページごとに少額の料金がかかるようになりました。"},
- {en:"Many students were reluctant to pay at first, so the library decided to allocate a monthly printing budget to each class.",zh:"起初很多学生不愿意付费，于是图书馆决定给每个班级分配每月的打印预算。",ja:"多くの学生は最初は支払うのを嫌がったので、図書館は各クラスに毎月の印刷予算を割り当てることにしました。"},
- {en:"The change felt inevitable: paper and ink cost more every year, and the old machines broke down almost every week.",zh:"这一变化似乎不可避免：纸和墨每年都更贵，老机器几乎每周都出故障。",ja:"その変化は避けられないように感じられました。紙とインクは毎年値上がりし、古い機械はほぼ毎週故障していたからです。"},
- {en:"Still, a subtle problem remained.",zh:"不过，一个不易察觉的问题仍然存在。",ja:"それでも、気づきにくい問題が残っていました。"},
- {en:"Students who printed only a few pages each month ended up paying the same as those who printed hundreds, and nobody had noticed until the first bills arrived.",zh:"每月只打印几页的学生，最后付的钱和打印几百页的一样多，直到第一批账单寄到，才有人注意到。",ja:"毎月数ページしか印刷しない学生が、数百ページ印刷する学生と同じ金額を払うことになり、最初の請求書が届くまで誰も気づいていませんでした。"}];
+ {en:"The campus print shop used to be free for students, but last month it introduced a small charge for every page.",zh:"校园打印店以前对学生免费，但上个月开始每页收取一小笔费用。",ja:"キャンパスの印刷店は以前学生には無料でしたが、先月から1ページごとに少額の料金がかかるようになりました。",es:"La copistería del campus antes era gratuita para los estudiantes, pero el mes pasado empezó a cobrar una pequeña tarifa por cada página.",ko:"캠퍼스 인쇄점은 예전에는 학생들에게 무료였지만, 지난달부터 페이지마다 작은 요금을 받기 시작했습니다."},
+ {en:"Many students were reluctant to pay at first, so the library decided to allocate a monthly printing budget to each class.",zh:"起初很多学生不愿意付费，于是图书馆决定给每个班级分配每月的打印预算。",ja:"多くの学生は最初は支払うのを嫌がったので、図書館は各クラスに毎月の印刷予算を割り当てることにしました。",es:"Muchos estudiantes al principio no querían pagar, así que la biblioteca decidió asignar un presupuesto mensual de impresión a cada clase.",ko:"많은 학생이 처음에는 돈을 내기를 꺼렸기 때문에, 도서관은 각 학급에 매달 인쇄 예산을 배정하기로 결정했습니다."},
+ {en:"The change felt inevitable: paper and ink cost more every year, and the old machines broke down almost every week.",zh:"这一变化似乎不可避免：纸和墨每年都更贵，老机器几乎每周都出故障。",ja:"その変化は避けられないように感じられました。紙とインクは毎年値上がりし、古い機械はほぼ毎週故障していたからです。",es:"El cambio parecía inevitable: el papel y la tinta cuestan más cada año, y las máquinas viejas se averiaban casi cada semana.",ko:"그 변화는 피할 수 없어 보였습니다. 종이와 잉크는 해마다 더 비싸지고, 오래된 기계는 거의 매주 고장 났기 때문입니다."},
+ {en:"Still, a subtle problem remained.",zh:"不过，一个不易察觉的问题仍然存在。",ja:"それでも、気づきにくい問題が残っていました。",es:"Aun así, seguía existiendo un problema poco evidente.",ko:"그래도 알아차리기 어려운 문제가 남아 있었습니다."},
+ {en:"Students who printed only a few pages each month ended up paying the same as those who printed hundreds, and nobody had noticed until the first bills arrived.",zh:"每月只打印几页的学生，最后付的钱和打印几百页的一样多，直到第一批账单寄到，才有人注意到。",ja:"毎月数ページしか印刷しない学生が、数百ページ印刷する学生と同じ金額を払うことになり、最初の請求書が届くまで誰も気づいていませんでした。",es:"Los estudiantes que imprimían solo unas pocas páginas al mes acababan pagando lo mismo que quienes imprimían cientos, y nadie se había dado cuenta hasta que llegaron las primeras facturas.",ko:"한 달에 몇 페이지만 인쇄하는 학생들이 수백 페이지를 인쇄하는 학생들과 같은 금액을 내게 되었는데, 첫 청구서가 도착할 때까지 아무도 알아차리지 못했습니다."}];
 
 const PASSAGES=[
  {name:"The campus print shop",dict:DICT1,local:LOCAL1,sentences:SENTENCES1},
  {name:"At the city library",
   dict:{
-   reserve:{pos:"v.",sense:"to book something in advance",zh:"预订、预约",ja:"予約する",locked:"book in advance, NOT keep in general"},
-   overdue:{pos:"adj.",sense:"not returned by the expected date",zh:"逾期未还的",ja:"返却期限を過ぎた"},
-   renew:{pos:"v.",sense:"to extend the borrowing period",zh:"续借",ja:"貸出を延長する",locked:"extend the loan, NOT make new again"},
-   catalog:{pos:"n.",sense:"an organised list of items in a collection",zh:"目录、检索目录",ja:"目録"},
-   fragile:{pos:"adj.",sense:"easily broken or damaged",zh:"易碎的、脆弱的",ja:"壊れやすい"}},
+   reserve:{pos:"v.",sense:"to book something in advance",zh:"预订、预约",ja:"予約する",es:"reservar",ko:"예약하다",locked_es:"reservar con antelación, NO guardar en general",locked_ko:"미리 예약하기, 일반적인 '보관'이 아님",locked:"book in advance, NOT keep in general"},
+   overdue:{pos:"adj.",sense:"not returned by the expected date",zh:"逾期未还的",ja:"返却期限を過ぎた",es:"vencido, con la devolución atrasada",ko:"반납 기한이 지난"},
+   renew:{pos:"v.",sense:"to extend the borrowing period",zh:"续借",ja:"貸出を延長する",es:"renovar el préstamo",ko:"대출을 연장하다",locked_es:"ampliar el préstamo, NO volver a hacer nuevo",locked_ko:"대출 기간 연장, 새로 만드는 것이 아님",locked:"extend the loan, NOT make new again"},
+   catalog:{pos:"n.",sense:"an organised list of items in a collection",zh:"目录、检索目录",ja:"目録",es:"catálogo",ko:"목록, 카탈로그"},
+   fragile:{pos:"adj.",sense:"easily broken or damaged",zh:"易碎的、脆弱的",ja:"壊れやすい",es:"frágil",ko:"깨지기 쉬운"}},
   local:{
-   librarian:{pos:"n.",sense:"a person who works in a library",zh:"图书管理员",ja:"図書館員"},
-   novels:{pos:"n.",sense:"long stories in book form",zh:"小说",ja:"小説"},
-   borrow:{pos:"v.",sense:"to take and use for a time, then return",zh:"借",ja:"借りる"},
-   exhibitions:{pos:"n.",sense:"public displays of objects",zh:"展览",ja:"展示"}},
+   librarian:{pos:"n.",sense:"a person who works in a library",zh:"图书管理员",ja:"図書館員",es:"bibliotecaria",ko:"사서"},
+   novels:{pos:"n.",sense:"long stories in book form",zh:"小说",ja:"小説",es:"novelas",ko:"소설"},
+   borrow:{pos:"v.",sense:"to take and use for a time, then return",zh:"借",ja:"借りる",es:"pedir prestado",ko:"빌리다"},
+   exhibitions:{pos:"n.",sense:"public displays of objects",zh:"展览",ja:"展示",es:"exposiciones",ko:"전시"}},
   sentences:[
-   {en:"On Monday morning, Lin went to the city library to reserve a seat near the window, because the reading room filled up before nine.",zh:"周一上午，林去市图书馆预订靠窗的座位，因为阅览室九点前就坐满了。",ja:"月曜の朝、リンは窓際の席を予約するために市立図書館へ行きました。閲覧室は9時前に満席になってしまうからです。"},
-   {en:"At the desk, the librarian reminded her that two novels were overdue, so she could not borrow anything new until she returned them.",zh:"在服务台，图书管理员提醒她有两本小说已经逾期未还，所以在归还之前她不能再借新书。",ja:"カウンターで、図書館員は小説2冊が返却期限を過ぎていると彼女に知らせました。そのため、返却するまで新しい本は借りられませんでした。"},
-   {en:"She asked whether she could renew one book online, and the librarian showed her how to extend the date with two taps.",zh:"她问能不能在网上续借其中一本，图书管理员给她演示了点两下就能延期。",ja:"彼女は1冊をオンラインで延長できるか尋ね、図書館員は2回タップするだけで期限を延ばせることを見せてくれました。"},
-   {en:"While searching the catalog for a book about local history, Lin noticed that several old maps were missing from the list.",zh:"在目录里查找一本关于本地历史的书时，林注意到有几张旧地图不在清单上。",ja:"地元の歴史についての本を目録で探している間、リンは古い地図数点がリストにないことに気づきました。"},
-   {en:"The maps were fragile, so the library kept them in a glass case and only brought them out for special exhibitions.",zh:"这些地图很脆弱，所以图书馆把它们放在玻璃柜里，只在特别展览时才拿出来。",ja:"その地図は壊れやすかったため、図書館はガラスケースに保管し、特別な展示のときだけ取り出していました。"}]},
+   {en:"On Monday morning, Lin went to the city library to reserve a seat near the window, because the reading room filled up before nine.",zh:"周一上午，林去市图书馆预订靠窗的座位，因为阅览室九点前就坐满了。",ja:"月曜の朝、リンは窓際の席を予約するために市立図書館へ行きました。閲覧室は9時前に満席になってしまうからです。",es:"El lunes por la mañana, Lin fue a la biblioteca municipal a reservar un asiento junto a la ventana, porque la sala de lectura se llenaba antes de las nueve.",ko:"월요일 아침, 린은 창가 자리를 예약하기 위해 시립 도서관에 갔습니다. 열람실이 9시 전에 가득 차기 때문입니다."},
+   {en:"At the desk, the librarian reminded her that two novels were overdue, so she could not borrow anything new until she returned them.",zh:"在服务台，图书管理员提醒她有两本小说已经逾期未还，所以在归还之前她不能再借新书。",ja:"カウンターで、図書館員は小説2冊が返却期限を過ぎていると彼女に知らせました。そのため、返却するまで新しい本は借りられませんでした。",es:"En el mostrador, la bibliotecaria le recordó que dos novelas estaban vencidas, así que no podía pedir nada nuevo hasta devolverlas.",ko:"안내 데스크에서 사서는 소설 두 권의 반납 기한이 지났다고 알려 주었고, 그래서 린은 그 책들을 반납하기 전에는 새 책을 빌릴 수 없었습니다."},
+   {en:"She asked whether she could renew one book online, and the librarian showed her how to extend the date with two taps.",zh:"她问能不能在网上续借其中一本，图书管理员给她演示了点两下就能延期。",ja:"彼女は1冊をオンラインで延長できるか尋ね、図書館員は2回タップするだけで期限を延ばせることを見せてくれました。",es:"Preguntó si podía renovar un libro en línea, y la bibliotecaria le mostró cómo ampliar la fecha con dos toques.",ko:"린은 책 한 권을 온라인으로 연장할 수 있는지 물었고, 사서는 두 번만 누르면 날짜를 연장할 수 있다고 보여 주었습니다."},
+   {en:"While searching the catalog for a book about local history, Lin noticed that several old maps were missing from the list.",zh:"在目录里查找一本关于本地历史的书时，林注意到有几张旧地图不在清单上。",ja:"地元の歴史についての本を目録で探している間、リンは古い地図数点がリストにないことに気づきました。",es:"Mientras buscaba en el catálogo un libro sobre historia local, Lin notó que faltaban varios mapas antiguos en la lista.",ko:"목록에서 지역 역사에 관한 책을 찾는 동안, 린은 오래된 지도 몇 장이 목록에 없다는 것을 알아차렸습니다."},
+   {en:"The maps were fragile, so the library kept them in a glass case and only brought them out for special exhibitions.",zh:"这些地图很脆弱，所以图书馆把它们放在玻璃柜里，只在特别展览时才拿出来。",ja:"その地図は壊れやすかったため、図書館はガラスケースに保管し、特別な展示のときだけ取り出していました。",es:"Los mapas eran frágiles, así que la biblioteca los guardaba en una vitrina y solo los sacaba para exposiciones especiales.",ko:"그 지도들은 깨지기 쉬웠기 때문에 도서관은 유리 진열장에 보관했고, 특별 전시 때만 꺼냈습니다."}]},
  {name:"A trip to Chengdu",
   dict:{
-   itinerary:{pos:"n.",sense:"a plan of a journey, with times and places",zh:"行程表、旅行计划",ja:"旅行日程表"},
-   departure:{pos:"n.",sense:"the act of leaving a place",zh:"出发、离开",ja:"出発",locked:"leaving, NOT arriving"},
-   luggage:{pos:"n.",sense:"bags and suitcases you take when travelling",zh:"行李",ja:"荷物"},
-   landmark:{pos:"n.",sense:"a famous building or place that is easy to recognise",zh:"地标、著名景点",ja:"名所、ランドマーク"},
-   wander:{pos:"v.",sense:"to walk slowly without a fixed direction",zh:"漫步、闲逛",ja:"ぶらぶら歩く",locked:"strolling on purpose, NOT being lost"}},
+   itinerary:{pos:"n.",sense:"a plan of a journey, with times and places",zh:"行程表、旅行计划",ja:"旅行日程表",es:"itinerario",ko:"여행 일정표"},
+   departure:{pos:"n.",sense:"the act of leaving a place",zh:"出发、离开",ja:"出発",es:"salida",ko:"출발",locked_es:"salir, NO llegar",locked_ko:"떠나는 것, 도착이 아님",locked:"leaving, NOT arriving"},
+   luggage:{pos:"n.",sense:"bags and suitcases you take when travelling",zh:"行李",ja:"荷物",es:"equipaje",ko:"짐"},
+   landmark:{pos:"n.",sense:"a famous building or place that is easy to recognise",zh:"地标、著名景点",ja:"名所、ランドマーク",es:"lugar emblemático",ko:"명소, 랜드마크"},
+   wander:{pos:"v.",sense:"to walk slowly without a fixed direction",zh:"漫步、闲逛",ja:"ぶらぶら歩く",es:"pasear sin rumbo fijo",ko:"거닐다",locked_es:"pasear a propósito, NO estar perdido",locked_ko:"일부러 거니는 것, 길을 잃은 것이 아님",locked:"strolling on purpose, NOT being lost"}},
   local:{
-   locker:{pos:"n.",sense:"a small cupboard where you can leave things safely",zh:"储物柜",ja:"ロッカー"},
-   lanterns:{pos:"n.",sense:"lamps with a cover, often hung up for decoration",zh:"灯笼",ja:"提灯"},
-   narrow:{pos:"adj.",sense:"not wide",zh:"狭窄的",ja:"狭い"}},
+   locker:{pos:"n.",sense:"a small cupboard where you can leave things safely",zh:"储物柜",ja:"ロッカー",es:"taquilla",ko:"보관함"},
+   lanterns:{pos:"n.",sense:"lamps with a cover, often hung up for decoration",zh:"灯笼",ja:"提灯",es:"faroles",ko:"등불"},
+   narrow:{pos:"adj.",sense:"not wide",zh:"狭窄的",ja:"狭い",es:"estrechas",ko:"좁은"}},
   sentences:[
-   {en:"Before leaving for Chengdu, Mei printed her itinerary and checked the train times one last time.",zh:"出发去成都之前，梅把行程表打印出来，又最后核对了一遍火车时刻。",ja:"成都へ出発する前に、メイは旅行日程表を印刷し、列車の時刻を最後にもう一度確認しました。"},
-   {en:"At the station, a screen showed that her departure would be forty minutes late because of heavy rain.",zh:"在车站，屏幕显示由于大雨，她的出发时间要推迟四十分钟。",ja:"駅では、大雨のため出発が40分遅れると画面に表示されていました。"},
-   {en:"She left her luggage in a locker and bought a bowl of noodles while she waited.",zh:"她把行李寄存在储物柜里，等待时买了一碗面。",ja:"彼女は荷物をロッカーに預け、待つ間に麺を一杯買いました。"},
-   {en:"When she finally arrived, the first landmark she visited was an old bridge covered in red lanterns.",zh:"终于到达后，她参观的第一个地标是一座挂满红灯笼的古桥。",ja:"ようやく到着したとき、最初に訪れた名所は赤い提灯で飾られた古い橋でした。"},
-   {en:"In the evening, she decided to wander through the narrow streets without a map, stopping whenever a small shop caught her eye.",zh:"晚上，她决定不带地图在狭窄的街道里漫步，看到感兴趣的小店就停下来。",ja:"夕方、彼女は地図なしで狭い通りをぶらぶら歩くことにし、気になる小さな店があるたびに立ち止まりました。"}]}];
+   {en:"Before leaving for Chengdu, Mei printed her itinerary and checked the train times one last time.",zh:"出发去成都之前，梅把行程表打印出来，又最后核对了一遍火车时刻。",ja:"成都へ出発する前に、メイは旅行日程表を印刷し、列車の時刻を最後にもう一度確認しました。",es:"Antes de salir hacia Chengdu, Mei imprimió su itinerario y revisó los horarios del tren por última vez.",ko:"청두로 떠나기 전에 메이는 여행 일정표를 인쇄하고 기차 시간을 마지막으로 한 번 더 확인했습니다."},
+   {en:"At the station, a screen showed that her departure would be forty minutes late because of heavy rain.",zh:"在车站，屏幕显示由于大雨，她的出发时间要推迟四十分钟。",ja:"駅では、大雨のため出発が40分遅れると画面に表示されていました。",es:"En la estación, una pantalla mostraba que su salida se retrasaría cuarenta minutos por la lluvia intensa.",ko:"역에서는 폭우 때문에 출발이 40분 늦어진다고 화면에 표시되어 있었습니다."},
+   {en:"She left her luggage in a locker and bought a bowl of noodles while she waited.",zh:"她把行李寄存在储物柜里，等待时买了一碗面。",ja:"彼女は荷物をロッカーに預け、待つ間に麺を一杯買いました。",es:"Dejó su equipaje en una taquilla y compró un cuenco de fideos mientras esperaba.",ko:"메이는 짐을 보관함에 맡기고 기다리는 동안 국수 한 그릇을 샀습니다."},
+   {en:"When she finally arrived, the first landmark she visited was an old bridge covered in red lanterns.",zh:"终于到达后，她参观的第一个地标是一座挂满红灯笼的古桥。",ja:"ようやく到着したとき、最初に訪れた名所は赤い提灯で飾られた古い橋でした。",es:"Cuando por fin llegó, el primer lugar emblemático que visitó fue un puente antiguo cubierto de faroles rojos.",ko:"마침내 도착했을 때, 메이가 처음 방문한 명소는 빨간 등불로 덮인 오래된 다리였습니다."},
+   {en:"In the evening, she decided to wander through the narrow streets without a map, stopping whenever a small shop caught her eye.",zh:"晚上，她决定不带地图在狭窄的街道里漫步，看到感兴趣的小店就停下来。",ja:"夕方、彼女は地図なしで狭い通りをぶらぶら歩くことにし、気になる小さな店があるたびに立ち止まりました。",es:"Por la noche, decidió pasear por las calles estrechas sin mapa, deteniéndose cada vez que una tiendita le llamaba la atención.",ko:"저녁에 메이는 지도 없이 좁은 거리를 거닐기로 했고, 작은 가게가 눈에 띌 때마다 멈춰 섰습니다."}]}];
 let passageIdx=Math.min(PASSAGES.length-1,
  Math.max(0,+localStorage.getItem("wr-passage")||0));
 let DICT,LOCAL,SENTENCES;
@@ -472,77 +474,90 @@ function setPassage(i){
 function nextPassage(){
  hidePop();setPassage(passageIdx+1);setReadMode("passage");showView("read");
  show(L(`New passage: ${PASSAGES[passageIdx].name}. Your word bank is untouched — tap the new dotted words to add them.`,
-  `新しい文章：${PASSAGES[passageIdx].name}。単語帳はそのままです。新しい点線の単語をタップして追加してください。`));
+  `新しい文章：${PASSAGES[passageIdx].name}。単語帳はそのままです。新しい点線の単語をタップして追加してください。`,`Nuevo texto: ${PASSAGES[passageIdx].name}. Tu banco de palabras queda igual: toca las nuevas palabras con puntos para añadirlas.`,`새 글: ${PASSAGES[passageIdx].name}. 단어장은 그대로예요. 새 점선 단어를 눌러 추가하세요.`));
 }
 
 // Definition language: "zh" shows Chinese glosses + sentence
 // translation; "en" (English only) hides every Chinese gloss and
-// long-press restates the sentence in simpler English; "ja" shows
-// Japanese glosses, a Japanese sentence translation and structure
-// breakdown, and Japanese UI copy (no Chinese anywhere on screen).
-// Chosen on first open, switchable on Home, kept in localStorage.
+// long-press restates the sentence in simpler English; "ja", "es"
+// and "ko" show glosses, a sentence translation and structure
+// breakdown in that language, with matching UI copy (no Chinese
+// anywhere on screen). Chosen on first open, switchable on Home,
+// kept in localStorage.
 let lang=localStorage.getItem("wr-lang");
-if(lang!=="zh"&&lang!=="en"&&lang!=="ja")lang=null; // null = not chosen yet
+if(!["zh","en","ja","es","ko"].includes(lang))lang=null; // null = not chosen yet
 const glossLang=()=>lang||"zh"; // Chinese until the first choice is made
-const L=(en,ja)=>glossLang()==="ja"?ja:en; // UI copy: Japanese or English
+// UI copy: English for zh/en modes, localized for ja/es/ko.
+const L=(en,ja,es,ko)=>({ja:ja,es:es,ko:ko}[glossLang()]??en);
 const I18N={
  sub:["Tap a word while reading. It comes back in a new story — sense locked, quality gate visible.",
-  "読んでいる途中で単語をタップ。その単語が新しい物語に戻ってきます — 意味は固定され、品質チェックも見えます。"],
- step1:["Read & tap a word","読んで単語をタップ"],
- step2:["Sense gets locked","意味が固定される"],
- step3:["Reborn in a new scene","新しい場面で再生"],
- step4:["Missed words hurry back","間違えた単語がすぐ戻る"],
- todayPassage:["Today's passage","今日の文章"],
- startReading:["Start reading","読む"],
- yourStory:["Your story","あなたの物語"],
- continueMeta:["Your saved words, reborn in a new scene.","保存した単語が新しい場面で再生します。"],
- continueStory:["Continue story","物語の続きを読む"],
- wordBank:["Word bank","単語帳"],
- missedBack:["Missed — back first","間違えた単語 — 先に戻る"],
- history:["History","履歴"],
+  "読んでいる途中で単語をタップ。その単語が新しい物語に戻ってきます — 意味は固定され、品質チェックも見えます。","Toca una palabra mientras lees. Vuelve en una historia nueva: significado fijado y control de calidad visible.","읽는 중에 단어를 눌러 보세요. 그 단어가 새 이야기에 다시 나옵니다. 뜻은 고정되고 품질 검사도 보여요."],
+ step1:["Read & tap a word","読んで単語をタップ","Lee y toca una palabra","읽고 단어 누르기"],
+ step2:["Sense gets locked","意味が固定される","El significado queda fijado","뜻이 고정돼요"],
+ step3:["Reborn in a new scene","新しい場面で再生","Renace en una escena nueva","새 장면에서 다시 태어나요"],
+ step4:["Missed words hurry back","間違えた単語がすぐ戻る","Las palabras falladas vuelven enseguida","틀린 단어가 곧 돌아와요"],
+ todayPassage:["Today's passage","今日の文章","Texto de hoy","오늘의 글"],
+ startReading:["Start reading","読む","Empezar a leer","읽기 시작"],
+ yourStory:["Your story","あなたの物語","Tu historia","내 이야기"],
+ continueMeta:["Your saved words, reborn in a new scene.","保存した単語が新しい場面で再生します。","Tus palabras guardadas renacen en una escena nueva.","저장한 단어가 새 장면에서 다시 태어나요."],
+ continueStory:["Continue story","物語の続きを読む","Seguir leyendo la historia","이야기 이어 읽기"],
+ wordBank:["Word bank","単語帳","Banco de palabras","단어장"],
+ missedBack:["Missed — back first","間違えた単語 — 先に戻る","Falladas: vuelven primero","틀린 단어: 먼저 돌아와요"],
+ history:["History","履歴","Historial","기록"],
  historyHint:["Your recent generated stories — tap one to read it again. The latest 20 are kept on this device.",
-  "最近生成した物語です。タップするともう一度読めます。最新20件をこの端末に保存しています。"],
- listenFull:["🔊 Listen to full text","🔊 全文を聞く"],
- genStory:["Generate a new story","新しい物語を作る"],
- nextPassage:["I understand this — next passage","理解できた — 次の文章へ"],
- wordsReborn:["Your words, reborn","単語が再生しました"],
- checkYourself:["Check yourself","理解チェック"],
- keepGoing:["Keep going","続ける"],
- genAnother:["Generate another story","もう一つ物語を作る"],
- readNext:["Read next passage","次の文章を読む"],
- reviewBank:["Review word bank","単語帳を見直す"],
- learning:["Learning","学習中"],
- graduated:["Graduated 🎓","卒業 🎓"],
- exportCsv:["Export CSV","CSVを書き出す"],
- exportAnki:["Export for Anki","Anki用に書き出す"],
+  "最近生成した物語です。タップするともう一度読めます。最新20件をこの端末に保存しています。","Tus historias recientes: toca una para leerla otra vez. Se guardan las últimas 20 en este dispositivo.","최근 만든 이야기예요. 누르면 다시 읽을 수 있어요. 최근 20개가 이 기기에 저장돼요."],
+ listenFull:["🔊 Listen to full text","🔊 全文を聞く","🔊 Escuchar el texto completo","🔊 전체 듣기"],
+ genStory:["Generate a new story","新しい物語を作る","Crear una historia nueva","새 이야기 만들기"],
+ nextPassage:["I understand this — next passage","理解できた — 次の文章へ","Lo entiendo: siguiente texto","이해했어요 — 다음 글"],
+ wordsReborn:["Your words, reborn","単語が再生しました","Tus palabras renacen","단어가 다시 태어났어요"],
+ checkYourself:["Check yourself","理解チェック","Comprueba lo que entendiste","이해 확인"],
+ keepGoing:["Keep going","続ける","Sigue","계속하기"],
+ genAnother:["Generate another story","もう一つ物語を作る","Crear otra historia","이야기 하나 더 만들기"],
+ readNext:["Read next passage","次の文章を読む","Leer el siguiente texto","다음 글 읽기"],
+ reviewBank:["Review word bank","単語帳を見直す","Repasar el banco de palabras","단어장 복습"],
+ learning:["Learning","学習中","Aprendiendo","학습 중"],
+ graduated:["Graduated 🎓","卒業 🎓","Graduadas 🎓","졸업 🎓"],
+ exportCsv:["Export CSV","CSVを書き出す","Exportar CSV","CSV 내보내기"],
+ exportAnki:["Export for Anki","Anki用に書き出す","Exportar para Anki","Anki용으로 내보내기"],
  exportHint:["Export downloads your whole word bank (Learning + Graduated) — CSV for spreadsheets, or a tab-separated file Anki can import directly.",
-  "単語帳全体（学習中＋卒業）をダウンロードします。CSVは表計算ソフト用、タブ区切りファイルはAnkiに直接取り込めます。"],
- navHome:["Home","ホーム"],navRead:["Read","読む"],navWords:["Words","単語"]};
+  "単語帳全体（学習中＋卒業）をダウンロードします。CSVは表計算ソフト用、タブ区切りファイルはAnkiに直接取り込めます。","La exportación descarga todo tu banco de palabras (Aprendiendo + Graduadas): CSV para hojas de cálculo, o un archivo separado por tabulaciones que Anki puede importar directamente.","내보내면 단어장 전체(학습 중 + 졸업)를 다운로드해요. CSV는 스프레드시트용이고, 탭으로 구분된 파일은 Anki에 바로 가져올 수 있어요."],
+ navHome:["Home","ホーム","Inicio","홈"],navRead:["Read","読む","Leer","읽기"],navWords:["Words","単語","Palabras","단어"]};
 function applyLang(){
- const mode=glossLang(),en=mode==="en",ja=mode==="ja";
- $("langZh").classList.toggle("active",mode==="zh");
- $("langEn").classList.toggle("active",en);
- $("langJa").classList.toggle("active",ja);
- $("langLabel").textContent=ja?"Definitions · 意味の言語"
-  :en?"Definitions":"Definitions · 释义语言";
- // Brand subtitle follows the language; in Japanese mode no Chinese
+ const mode=glossLang(),en=mode==="en";
+ const idx={ja:1,es:2,ko:3}[mode]||0;
+ [["langZh","zh"],["langEn","en"],["langJa","ja"],
+  ["langEs","es"],["langKo","ko"]].forEach(([id,l])=>
+  $(id).classList.toggle("active",mode===l));
+ $("langLabel").textContent={ja:"Definitions · 意味の言語",
+  es:"Definiciones · idioma",ko:"뜻 · 언어",
+  en:"Definitions"}[mode]||"Definitions · 释义语言";
+ // Brand subtitle follows the language; in ja/es/ko mode no Chinese
  // copy remains on screen.
+ const brand={ja:"単語の再生",es:"Palabras que renacen",
+  ko:"단어의 부활"}[mode]||"生词重生";
  document.querySelectorAll("h1 .zh,.lang-card .zh").forEach(el=>
-  el.textContent=ja?"単語の再生":"生词重生");
- document.title=ja?"Word Rebirth — 単語の再生":"Word Rebirth — 生词重生";
+  el.textContent=brand);
+ document.title="Word Rebirth — "+brand;
+ document.documentElement.lang=mode==="zh"?"zh-CN":mode;
  document.querySelectorAll("[data-i18n]").forEach(el=>{
-  const t=I18N[el.dataset.i18n];if(t)el.textContent=ja?t[1]:t[0];});
- $("passageHint").textContent=ja
-  ?"単語をタップすると、ここでの意味が分かります。点線の単語は自動で保存され、その他の単語は「追加」をタップしたときだけ単語帳に入ります。文を長押しすると翻訳と文の構造が表示されます。"
-  :"Tap any word to see what it means here. "
+  const t=I18N[el.dataset.i18n];if(t)el.textContent=t[idx]||t[0];});
+ $("sheet").title=L("Tap to dismiss","タップして閉じる",
+  "Toca para cerrar","눌러서 닫기");
+ $("passageHint").textContent={
+  ja:"単語をタップすると、ここでの意味が分かります。点線の単語は自動で保存され、その他の単語は「追加」をタップしたときだけ単語帳に入ります。文を長押しすると翻訳と文の構造が表示されます。",
+  es:"Toca cualquier palabra para ver qué significa aquí. Las palabras con puntos se guardan automáticamente; las demás solo entran en tu banco si tocas «Añadir». Mantén pulsada una frase para ver su traducción y su estructura.",
+  ko:"단어를 누르면 여기서의 뜻을 볼 수 있어요. 점선 단어는 자동으로 저장되고, 다른 단어는 '추가'를 눌러야 단어장에 들어가요. 문장을 길게 누르면 번역과 문장 구조가 보여요."
+ }[mode]||("Tap any word to see what it means here. "
   +"Dotted words save automatically; others join your word bank only "
   +"if you tap “Add”. Long-press a sentence for "
-  +(en?"it in simpler English.":"its translation.");
- $("storyHint").textContent=ja
-  ?"物語の中の単語をタップすると、ここでの意味が分かります。文を長押しすると翻訳と文の構造が表示されます。"
-  :"Tap any word in the story to see what it "
+  +(en?"it in simpler English.":"its translation."));
+ $("storyHint").textContent={
+  ja:"物語の中の単語をタップすると、ここでの意味が分かります。文を長押しすると翻訳と文の構造が表示されます。",
+  es:"Toca cualquier palabra de la historia para ver qué significa aquí; mantén pulsada una frase para ver su traducción y su estructura.",
+  ko:"이야기 속 단어를 누르면 여기서의 뜻을 볼 수 있어요. 문장을 길게 누르면 번역과 문장 구조가 보여요."
+ }[mode]||("Tap any word in the story to see what it "
   +"means here; long-press a sentence for "
-  +(en?"it in simpler English.":"its translation.");
+  +(en?"it in simpler English.":"its translation."));
 }
 function setLang(l){
  lang=l;
@@ -610,32 +625,35 @@ function setReadMode(mode){ // passage XOR story inside Read: never stack
 function renderHome(){
  const p=PASSAGES[passageIdx];
  $("homePassageName").textContent=p.name;
- $("homePassageMeta").textContent=glossLang()==="ja"
-  ?`対象単語 ${Object.keys(p.dict).length} 個 · B2 · 読みながら単語をタップ`
-  :`${Object.keys(p.dict).length} target words · B2 · tap words as you read`;
+ const nWords=Object.keys(p.dict).length;
+ $("homePassageMeta").textContent={
+  ja:`対象単語 ${nWords} 個 · B2 · 読みながら単語をタップ`,
+  es:`${nWords} palabras objetivo · B2 · toca las palabras mientras lees`,
+  ko:`목표 단어 ${nWords}개 · B2 · 읽으면서 단어를 눌러 보세요`
+ }[glossLang()]||`${nWords} target words · B2 · tap words as you read`;
  $("homeBankCount").textContent=learningWords().length;
  $("homeMissedCount").textContent=learningWords().filter(b=>b.wrong).length;
  $("continueCard").style.display=hasStory?"block":"none";
- if(hasStory)$("continueTitle").textContent=storyTitle||L("Your words, reborn","単語が再生しました");
+ if(hasStory)$("continueTitle").textContent=storyTitle||L("Your words, reborn","単語が再生しました","Tus palabras renacen","단어가 다시 태어났어요");
  renderHistory();
 }
 function renderHistory(){
  $("historyCard").style.display=history.length?"block":"none";
  $("historyList").innerHTML=history.map(h=>{
   const d=new Date(h.date);
-  const locale=glossLang()==="en"?"en-US":glossLang()==="ja"?"ja-JP":undefined;
+  const locale={en:"en-US",ja:"ja-JP",es:"es-ES",ko:"ko-KR"}[glossLang()];
   const when=isNaN(d)?"":d.toLocaleDateString(locale,{month:"short",day:"numeric",year:"numeric"})
    +" · "+d.toLocaleTimeString(locale,{hour:"numeric",minute:"2-digit"});
   const n=(h.words||Object.keys(h.counts||{})).length;
   return `<li><button class="history-open" data-open="${esc(h.id)}">
-   <span class="history-title">${esc(h.title||L("Your words, reborn","単語が再生しました"))}</span>
-   <span class="history-meta">${esc(when)} · ${glossLang()==="ja"?`${n} 個の対象単語`:`${n} target word${n===1?"":"s"}`}${h.scene?" · "+esc(h.scene):""} · ${glossLang()==="ja"?"品質チェック":"quality gate"} ${h.gatePassed?"✓ "+L("passed","合格"):"✗ "+L("not fully passed","完全には合格せず")}</span></button>
-   <button class="ghost history-del" data-del="${esc(h.id)}" aria-label="Delete this story from history">${L("Delete","削除")}</button></li>`;}).join("");
+   <span class="history-title">${esc(h.title||L("Your words, reborn","単語が再生しました","Tus palabras renacen","단어가 다시 태어났어요"))}</span>
+   <span class="history-meta">${esc(when)} · ${{ja:`${n} 個の対象単語`,es:`${n} palabra${n===1?"":"s"} objetivo`,ko:`목표 단어 ${n}개`}[glossLang()]||`${n} target word${n===1?"":"s"}`}${h.scene?" · "+esc(h.scene):""} · ${L("quality gate","品質チェック","control de calidad","품질 검사")} ${h.gatePassed?"✓ "+L("passed","合格","superado","통과"):"✗ "+L("not fully passed","完全には合格せず","no superado del todo","완전히 통과하지 못함")}</span></button>
+   <button class="ghost history-del" data-del="${esc(h.id)}" aria-label="${L("Delete this story from history","この物語を履歴から削除","Eliminar esta historia del historial","이 이야기를 기록에서 삭제")}">${L("Delete","削除","Eliminar","삭제")}</button></li>`;}).join("");
  $("historyList").querySelectorAll("[data-open]").forEach(b=>
   b.onclick=()=>openHistory(b.dataset.open));
  $("historyList").querySelectorAll("[data-del]").forEach(b=>
   b.onclick=()=>{history=history.filter(h=>h.id!==b.dataset.del);
-   persistHistory();renderHome();show(L("Removed from history.","履歴から削除しました。"));});
+   persistHistory();renderHome();show(L("Removed from history.","履歴から削除しました。","Eliminado del historial.","기록에서 삭제했어요."));});
 }
 function openHistory(id){
  const entry=history.find(h=>h.id===id);if(!entry)return;
@@ -669,7 +687,7 @@ function bindReading(root,useLocal){
    // Preset passage sentences carry a pre-written translation: show it
    // at once, and let translateSentence fill in the structure breakdown.
    translateSentence(el.dataset.en,el,x,
-    glossLang()==="zh"?el.dataset.zh:glossLang()==="ja"?(el.dataset.ja||null):null);},550);};
+    ({zh:el.dataset.zh,ja:el.dataset.ja,es:el.dataset.es,ko:el.dataset.ko}[glossLang()]||null));},550);};
   const end=()=>{clearTimeout(t);if(fired)suppressClickUntil=Date.now()+700;};
   el.addEventListener("pointerdown",start);
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,end));});
@@ -680,7 +698,7 @@ function refreshSavedMarks(){
 }
 function renderPassage(){
  $("passage").innerHTML=SENTENCES.map(s=>
-  `<span class="sent" data-en="${esc(s.en)}" data-zh="${esc(s.zh)}" data-ja="${esc(s.ja||"")}">${tokenize(s.en)}</span>`
+  `<span class="sent" data-en="${esc(s.en)}" data-zh="${esc(s.zh)}" data-ja="${esc(s.ja||"")}" data-es="${esc(s.es||"")}" data-ko="${esc(s.ko||"")}">${tokenize(s.en)}</span>`
  ).join(" ");
  bindReading($("passage"),true);
 }
@@ -769,7 +787,7 @@ async function speak(text,btn){
   await audio.play();
  }catch(e){
   if(!speakLocal(text))
-   show(L("Couldn't play the pronunciation just now — check your connection and tap Listen again.","発音を再生できませんでした。接続を確認して、もう一度タップしてください。"));
+   show(L("Couldn't play the pronunciation just now — check your connection and tap Listen again.","発音を再生できませんでした。接続を確認して、もう一度タップしてください。","No se pudo reproducir la pronunciación. Revisa tu conexión y toca Escuchar otra vez.","발음을 재생하지 못했어요. 연결을 확인하고 듣기를 다시 눌러 주세요."));
  }finally{
   if(btn){btn.disabled=false;btn.textContent=label;}}}
 
@@ -786,7 +804,7 @@ function stopFullRead(){
  document.querySelectorAll(".sent.reading")
   .forEach(el=>el.classList.remove("reading"));
  ["listenPassage","listenStory"].forEach(id=>{
-  const b=$(id);if(b)b.textContent=L("🔊 Listen to full text","🔊 全文を聞く");});
+  const b=$(id);if(b)b.textContent=L("🔊 Listen to full text","🔊 全文を聞く","🔊 Escuchar el texto completo","🔊 전체 듣기");});
  const r=fullRead.resolve;fullRead.resolve=null;
  if(r)r();}
 function ttsChunks(text){ // proxy caps text at 500 chars
@@ -827,7 +845,7 @@ async function startFullRead(rootId,btn){
  const root=$(rootId);
  const sents=[...root.querySelectorAll(".sent")]
   .filter(el=>(el.dataset.en||"").trim());
- if(!sents.length)return show(L("Nothing to read aloud here yet.","ここにはまだ読み上げるものがありません。"));
+ if(!sents.length)return show(L("Nothing to read aloud here yet.","ここにはまだ読み上げるものがありません。","Todavía no hay nada que leer en voz alta aquí.","아직 읽어 줄 내용이 없어요."));
  hidePop();
  if(currentAudio){currentAudio.pause();currentAudio=null;}
  if(canSpeak)speechSynthesis.cancel();
@@ -835,7 +853,7 @@ async function startFullRead(rootId,btn){
  fullRead.active=true;
  // One Audio element created in the tap gesture, reused per sentence.
  const audio=new Audio();fullRead.audio=audio;currentAudio=audio;
- btn.textContent=L("⏹ Stop","⏹ 停止");
+ btn.textContent=L("⏹ Stop","⏹ 停止","⏹ Detener","⏹ 중지");
  const queue=[];
  sents.forEach(el=>ttsChunks(el.dataset.en.trim())
   .forEach(text=>queue.push({el,text})));
@@ -858,7 +876,7 @@ async function startFullRead(rootId,btn){
   }
  }catch(e){
   if(token===fullRead.token)
-   show(L("Couldn't read the full text just now — check your connection and tap Listen again.","全文を読み上げられませんでした。接続を確認して、もう一度タップしてください。"));
+   show(L("Couldn't read the full text just now — check your connection and tap Listen again.","全文を読み上げられませんでした。接続を確認して、もう一度タップしてください。","No se pudo leer el texto completo. Revisa tu conexión y toca Escuchar otra vez.","전체 글을 읽지 못했어요. 연결을 확인하고 듣기를 다시 눌러 주세요."));
  }finally{
   if(token===fullRead.token)stopFullRead();}}
 const listenBtnHtml=label=>
@@ -870,45 +888,45 @@ function showPop(w,d,el,state,context){
  // (non-target word: joins the bank only when the button is tapped).
  const pop=$("pop");pop.classList.remove("wide");
  const mode=glossLang();
- const gloss=mode==="zh"?d.zh:mode==="ja"?d.ja:"";
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span><span class="pop-pos">${esc(d.pos||"")}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く"))}</div>`+
+ const gloss=["zh","ja","es","ko"].includes(mode)?(d[mode]||""):"";
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span><span class="pop-pos">${esc(d.pos||"")}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く","🔊 Escuchar","🔊 듣기"))}</div>`+
   `<div class="pop-sense">${esc(d.sense)}</div>`+
   (gloss?`<div class="pop-zh">${esc(gloss)}</div>`:"")+
-  (d.locked?`<div class="pop-locked">${L("Sense locked","意味を固定")}: ${esc(d.locked)}</div>`:"")+
+  (d.locked?`<div class="pop-locked">${L("Sense locked","意味を固定","Significado fijado","뜻 고정")}: ${esc(d["locked_"+mode]||d.locked)}</div>`:"")+
   (state==="add"
-   ?`<div class="pop-add"><button id="popAdd">${L("Add to word bank","単語帳に追加")}</button></div>`
-   :`<div class="pop-saved">${state==="graduated"?L("Graduated 🎓 — restore it in Words to learn it again","卒業しました 🎓 — 「単語」で戻すとまた学習できます"):state==="already"?L("Already in your word bank ✓","すでに単語帳にあります ✓"):L("Saved to your word bank ✓","単語帳に保存しました ✓")}</div>`);
+   ?`<div class="pop-add"><button id="popAdd">${L("Add to word bank","単語帳に追加","Añadir al banco de palabras","단어장에 추가")}</button></div>`
+   :`<div class="pop-saved">${state==="graduated"?L("Graduated 🎓 — restore it in Words to learn it again","卒業しました 🎓 — 「単語」で戻すとまた学習できます","Graduada 🎓 — restáurala en Palabras para aprenderla otra vez","졸업했어요 🎓 — '단어'에서 복원하면 다시 배울 수 있어요"):state==="already"?L("Already in your word bank ✓","すでに単語帳にあります ✓","Ya está en tu banco de palabras ✓","이미 단어장에 있어요 ✓"):L("Saved to your word bank ✓","単語帳に保存しました ✓","Guardada en tu banco de palabras ✓","단어장에 저장했어요 ✓")}</div>`);
  placePop(el);bindPopListen(w);
  const btn=$("popAdd");
  if(btn)btn.onclick=()=>{
   if(!bank.some(b=>b.word===w))
-   bank.push({word:w,pos:d.pos||"",sense:d.sense,zh:d.zh,ja:d.ja||"",context:context,priority:1,wrong:0,known:0,streak:0,graduated:false});
+   bank.push({word:w,pos:d.pos||"",sense:d.sense,zh:d.zh,ja:d.ja||"",es:d.es||"",ko:d.ko||"",context:context,priority:1,wrong:0,known:0,streak:0,graduated:false});
   save();refreshSavedMarks();
-  btn.parentElement.outerHTML=`<div class="pop-saved">${L("Saved to your word bank ✓","単語帳に保存しました ✓")}</div>`;};
+  btn.parentElement.outerHTML=`<div class="pop-saved">${L("Saved to your word bank ✓","単語帳に保存しました ✓","Guardada en tu banco de palabras ✓","단어장에 저장했어요 ✓")}</div>`;};
 }
 function showLoadingPop(w,el){
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く"))}</div>`+
-  `<div class="pop-loading">${L("Looking it up in this sentence…","この文での意味を調べています…")}</div>`;
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く","🔊 Escuchar","🔊 듣기"))}</div>`+
+  `<div class="pop-loading">${L("Looking it up in this sentence…","この文での意味を調べています…","Buscando su significado en esta frase…","이 문장에서의 뜻을 찾고 있어요…")}</div>`;
  placePop(el);bindPopListen(w);
 }
 function showDefineErrorPop(w,el){
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く"))}</div>`+
-  `<div class="pop-loading">${L("Couldn't load the meaning just now. Tap the word again to retry.","意味を読み込めませんでした。もう一度単語をタップしてください。")}</div>`;
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く","🔊 Escuchar","🔊 듣기"))}</div>`+
+  `<div class="pop-loading">${L("Couldn't load the meaning just now. Tap the word again to retry.","意味を読み込めませんでした。もう一度単語をタップしてください。","No se pudo cargar el significado. Toca la palabra otra vez para reintentarlo.","뜻을 불러오지 못했어요. 단어를 다시 눌러 주세요.")}</div>`;
  placePop(el);bindPopListen(w);
 }
 function showTranslationPop(text,el,x,en,structure){
  const pop=$("pop");pop.classList.add("wide");
  const mode=glossLang();
- const title=mode==="en"?"In simple English":mode==="ja"?"文の翻訳":"整句翻译";
- const structTitle=mode==="en"?"Sentence structure":mode==="ja"?"文の構造":"句子结构";
+ const title={en:"In simple English",ja:"文の翻訳",es:"Traducción de la frase",ko:"문장 번역"}[mode]||"整句翻译";
+ const structTitle={en:"Sentence structure",ja:"文の構造",es:"Estructura de la frase",ko:"문장 구조"}[mode]||"句子结构";
  pop.innerHTML=`<div class="pop-title">${title}</div>`+
   `<div class="pop-translation">${esc(text)}</div>`+
   (structure?`<div class="pop-structure">`+
    `<div class="pop-structure-title">${structTitle}</div>`+
    `<div class="pop-structure-body">${esc(structure)}</div></div>`:"")+
-  (en?`<div class="pop-listen-row">${listenBtnHtml(L("🔊 Listen to sentence","🔊 文を聞く"))}</div>`:"");
+  (en?`<div class="pop-listen-row">${listenBtnHtml(L("🔊 Listen to sentence","🔊 文を聞く","🔊 Escuchar la frase","🔊 문장 듣기"))}</div>`:"");
  placePop(el,x);bindPopListen(en);
 }
 const translateCache=new Map(Object.entries(
@@ -931,12 +949,12 @@ async function translateSentence(en,el,x,preset){
  if(typeof cached==="string")cached=null;
  if(cached&&cached.structure)
   return showTranslationPop(preset||cached.text,el,x,en,cached.structure);
- const title=mode==="en"?"In simple English":mode==="ja"?"文の翻訳":"整句翻译";
+ const title={en:"In simple English",ja:"文の翻訳",es:"Traducción de la frase",ko:"문장 번역"}[mode]||"整句翻译";
  const pop=$("pop");pop.classList.add("wide");
  if(preset)showTranslationPop(preset,el,x,en);
  else{
   pop.innerHTML=`<div class="pop-title">${title}</div>`+
-   `<div class="pop-loading">${mode==="en"?"Restating this sentence…":mode==="ja"?"この文を翻訳しています…":"Translating this sentence…"}</div>`;
+   `<div class="pop-loading">${{en:"Restating this sentence…",ja:"この文を翻訳しています…",es:"Traduciendo esta frase…",ko:"이 문장을 번역하고 있어요…"}[mode]||"Translating this sentence…"}</div>`;
   placePop(el,x);}
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
@@ -958,7 +976,7 @@ async function translateSentence(en,el,x,preset){
   // fetch just leaves the card as it is.
   if(!preset&&seq===popSeq&&pop.style.display!=="none"){
    pop.innerHTML=`<div class="pop-title">${title}</div>`+
-    `<div class="pop-loading">${mode==="ja"?"読み込めませんでした。もう一度長押ししてください。":"Couldn't load that just now. Long-press again to retry."}</div>`;
+    `<div class="pop-loading">${L("Couldn't load that just now. Long-press again to retry.","読み込めませんでした。もう一度長押ししてください。","No se pudo cargar. Mantén pulsado otra vez para reintentarlo.","불러오지 못했어요. 다시 길게 눌러 주세요.")}</div>`;
    placePop(el,x);}}
 }
 document.addEventListener("click",e=>{
@@ -981,22 +999,23 @@ async function fetchDefine(w,sentence){
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.sense_en)throw new Error(data.error||("HTTP "+r.status));
   return {pos:data.pos||"",sense:data.sense_en,zh:data.sense_zh||"",
-   ja:data.sense_ja||""};
+   ja:data.sense_ja||"",es:data.sense_es||"",ko:data.sense_ko||""};
  }finally{clearTimeout(timer);}}
 async function tapWord(w,sentence,el,useLocal){
  const entry=bank.find(b=>b.word===w);
- const locked=DICT[w]||(entry?{pos:entry.pos||"",sense:entry.sense,zh:entry.zh,ja:entry.ja}:null);
+ const locked=DICT[w]||(entry?{pos:entry.pos||"",sense:entry.sense,zh:entry.zh,ja:entry.ja,es:entry.es,ko:entry.ko}:null);
  if(locked){ // target / already-saved word: sense locked, auto-saved
   const state=entry?(entry.graduated?"graduated":"already"):"saved";
-  if(glossLang()==="ja"&&!locked.ja){
-   // Saved before Japanese existed (or a target without a preset
-   // gloss): fetch the Japanese sense once and keep it on the entry.
+  const gm=glossLang();
+  if(["ja","es","ko"].includes(gm)&&!locked[gm]){
+   // Saved before this language existed (or a target without a
+   // preset gloss): fetch the sense once and keep it on the entry.
    const seq=++popSeq;showLoadingPop(w,el);
-   try{const d=await fetchDefine(w,sentence);locked.ja=d.ja;
-    if(entry)entry.ja=d.ja;}catch(e){/* English sense still shows */}
+   try{const d=await fetchDefine(w,sentence);locked[gm]=d[gm];
+    if(entry)entry[gm]=d[gm];}catch(e){/* English sense still shows */}
    if(seq!==popSeq)return;}
   if(!entry)bank.push({word:w,pos:locked.pos||"",sense:locked.sense,zh:locked.zh,
-   ja:locked.ja||"",context:sentence,priority:1,wrong:0,known:0,streak:0,graduated:false});
+   ja:locked.ja||"",es:locked.es||"",ko:locked.ko||"",context:sentence,priority:1,wrong:0,known:0,streak:0,graduated:false});
   showPop(w,locked,el,state,sentence);
   save();refreshSavedMarks();return;}
  // Any other word: look it up in this sentence, save only via Add.
@@ -1005,8 +1024,8 @@ async function tapWord(w,sentence,el,useLocal){
  const seq=++popSeq;
  const cacheKey=w+"\n"+sentence;
  let d=defineCache.get(cacheKey)||(useLocal?LOCAL[w]:null)||null;
- // Cached before Japanese existed: no ja gloss, so refetch in ja mode.
- if(d&&glossLang()==="ja"&&!d.ja)d=null;
+ // Cached before this language existed: no gloss for it, so refetch.
+ if(d&&["ja","es","ko"].includes(glossLang())&&!d[glossLang()])d=null;
  if(!d){
   showLoadingPop(w,el);
   try{
@@ -1021,30 +1040,32 @@ async function tapWord(w,sentence,el,useLocal){
 }
 function bankGloss(b){
  const mode=glossLang();
- // Old entries may have no Japanese gloss yet: fall back to English.
- return mode==="en"?(b.sense||""):mode==="ja"?(b.ja||b.sense||""):b.zh;}
+ // Old entries may have no gloss in this language yet: fall back
+ // to the English sense until the word is tapped again.
+ return mode==="en"?(b.sense||""):["ja","es","ko"].includes(mode)
+  ?(b[mode]||b.sense||""):b.zh;}
 function renderBank(){
  const learning=learningWords(),graduated=bank.filter(b=>b.graduated);
  $("count").textContent=`(${learning.length})`;renderHome();
  $("bank").innerHTML=learning.slice().sort(compareWords).map(b=>
-  `<li><b>${esc(b.word)}</b><button class="ghost small listen" data-w="${esc(b.word)}" aria-label="Listen to ${esc(b.word)}">🔊</button> <span class="zh">${esc(bankGloss(b))}</span> ${b.wrong?`<span class="tag">${L("missed → comes back first, new scene","間違えた → 先に戻る、新しい場面で")}</span>`:""}
-   <span class="progress" title="${L("Correct in a row","連続正解")}">${"●".repeat(b.streak||0)}${"○".repeat(3-(b.streak||0))} ${b.streak||0}/3</span>
-   <button class="ghost know" onclick="know('${esc(b.word)}')">${L("I know this now","もう覚えた")}</button></li>`).join("")
-  ||`<li class="empty">${L("Nothing learning right now — read a passage and tap words to add some.","学習中の単語はまだありません。文章を読んで単語をタップして追加してください。")}</li>`;
+  `<li><b>${esc(b.word)}</b><button class="ghost small listen" data-w="${esc(b.word)}" aria-label="${L("Listen to","聞く","Escuchar","듣기")} ${esc(b.word)}">🔊</button> <span class="zh">${esc(bankGloss(b))}</span> ${b.wrong?`<span class="tag">${L("missed → comes back first, new scene","間違えた → 先に戻る、新しい場面で","fallada → vuelve primero, en una escena nueva","틀림 → 새 장면에서 먼저 다시 나와요")}</span>`:""}
+   <span class="progress" title="${L("Correct in a row","連続正解","Aciertos seguidos","연속 정답")}">${"●".repeat(b.streak||0)}${"○".repeat(3-(b.streak||0))} ${b.streak||0}/3</span>
+   <button class="ghost know" onclick="know('${esc(b.word)}')">${L("I know this now","もう覚えた","Ya la sé","이제 알아요")}</button></li>`).join("")
+  ||`<li class="empty">${L("Nothing learning right now — read a passage and tap words to add some.","学習中の単語はまだありません。文章を読んで単語をタップして追加してください。","No estás aprendiendo ninguna palabra ahora: lee un texto y toca palabras para añadir algunas.","지금 학습 중인 단어가 없어요. 글을 읽고 단어를 눌러 추가하세요.")}</li>`;
  $("gradWrap").style.display=graduated.length?"block":"none";
  $("graduated").innerHTML=graduated.map(b=>
-  `<li><b>${esc(b.word)}</b><button class="ghost small listen" data-w="${esc(b.word)}" aria-label="Listen to ${esc(b.word)}">🔊</button> <span class="zh">${esc(bankGloss(b))}</span> <span class="tag grad">🎓 ${L("graduated","卒業")}</span>
-   <button class="ghost restore" onclick="restoreWord('${esc(b.word)}')">${L("Restore","戻す")}</button></li>`).join("");
+  `<li><b>${esc(b.word)}</b><button class="ghost small listen" data-w="${esc(b.word)}" aria-label="${L("Listen to","聞く","Escuchar","듣기")} ${esc(b.word)}">🔊</button> <span class="zh">${esc(bankGloss(b))}</span> <span class="tag grad">🎓 ${L("graduated","卒業","graduada","졸업")}</span>
+   <button class="ghost restore" onclick="restoreWord('${esc(b.word)}')">${L("Restore","戻す","Restaurar","복원")}</button></li>`).join("");
  document.querySelectorAll("#bank .listen,#graduated .listen")
   .forEach(b=>b.onclick=()=>speak(b.dataset.w,b));}
 window.know=w=>{const b=bank.find(x=>x.word===w);if(!b||b.graduated)return;
  b.known=(b.known||0)+1;graduate(b);
  show(L(`🎓 "${w}" graduated — it leaves the story rotation. Restore it in Words any time.`,
-  `🎓「${w}」は卒業しました。物語のローテーションから外れます。「単語」でいつでも戻せます。`));save();};
+  `🎓「${w}」は卒業しました。物語のローテーションから外れます。「単語」でいつでも戻せます。`,`🎓 «${w}» se graduó: sale de la rotación de historias. Puedes restaurarla en Palabras cuando quieras.`,`🎓 "${w}" 졸업했어요. 이야기 순환에서 빠져요. "단어"에서 언제든 복원할 수 있어요.`));save();};
 window.restoreWord=w=>{const b=bank.find(x=>x.word===w);if(!b)return;
  b.graduated=false;b.streak=0;b.wrong=0;b.priority=1;
  show(L(`"${w}" is back in Learning — it will return in the next story.`,
-  `「${w}」は学習中に戻りました。次の物語に登場します。`));save();};
+  `「${w}」は学習中に戻りました。次の物語に登場します。`,`«${w}» volvió a Aprendiendo: regresará en la próxima historia.`,`"${w}"가 다시 학습 중으로 돌아왔어요. 다음 이야기에 나올 거예요.`));save();};
 // Export: the whole bank (Learning first, in story order, then
 // Graduated) as a downloaded file. CSV for spreadsheets; TSV with
 // word<TAB>definition for Anki import. Missing glosses export empty.
@@ -1060,7 +1081,7 @@ function exportRows(){
  return learningWords().slice().sort(compareWords)
   .concat(bank.filter(b=>b.graduated))
   .map(b=>({word:b.word||"",pos:posOf(b),sense_en:b.sense||"",
-   sense_zh:b.zh||"",sense_ja:b.ja||"",status:b.graduated?"graduated":"learning",
+   sense_zh:b.zh||"",sense_ja:b.ja||"",sense_es:b.es||"",sense_ko:b.ko||"",status:b.graduated?"graduated":"learning",
    streak:b.streak||0}));}
 function downloadFile(name,text,type){
  const url=URL.createObjectURL(new Blob([text],{type:type}));
@@ -1069,21 +1090,21 @@ function downloadFile(name,text,type){
  setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function exportWords(format){
  const rows=exportRows();
- if(!rows.length)return show(L("Your word bank is empty — read a passage and tap words to add some, then export.","単語帳は空です。文章を読んで単語を追加してから書き出してください。"));
+ if(!rows.length)return show(L("Your word bank is empty — read a passage and tap words to add some, then export.","単語帳は空です。文章を読んで単語を追加してから書き出してください。","Tu banco de palabras está vacío: lee un texto, toca palabras para añadir algunas y luego exporta.","단어장이 비어 있어요. 글을 읽고 단어를 추가한 뒤 내보내세요."));
  if(format==="csv"){
   const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const csv="\ufeffword,pos,sense_en,sense_zh,sense_ja,status,streak\n"+rows.map(r=>
-   [r.word,r.pos,r.sense_en,r.sense_zh,r.sense_ja,r.status,r.streak].map(cell).join(",")).join("\n")+"\n";
+  const csv="\ufeffword,pos,sense_en,sense_zh,sense_ja,sense_es,sense_ko,status,streak\n"+rows.map(r=>
+   [r.word,r.pos,r.sense_en,r.sense_zh,r.sense_ja,r.sense_es,r.sense_ko,r.status,r.streak].map(cell).join(",")).join("\n")+"\n";
   downloadFile("word-rebirth-words.csv",csv,"text/csv;charset=utf-8");
  }else{
   const clean=v=>String(v).replace(/[\t\r\n]+/g," ").trim();
   const tsv=rows.map(r=>{
-   const def=[r.pos?"("+r.pos+")":"",r.sense_en,r.sense_zh,r.sense_ja].filter(Boolean).join(" ");
+   const def=[r.pos?"("+r.pos+")":"",r.sense_en,r.sense_zh,r.sense_ja,r.sense_es,r.sense_ko].filter(Boolean).join(" ");
    return clean(r.word)+"\t"+clean(def);}).join("\n")+"\n";
   downloadFile("word-rebirth-words.tsv",tsv,"text/tab-separated-values;charset=utf-8");
  }
  show(L(`Exported ${rows.length} word${rows.length===1?"":"s"} (${format==="csv"?"CSV":"Anki TSV"}) — check your downloads.`,
-  `${rows.length} 個の単語を書き出しました（${format==="csv"?"CSV":"Anki TSV"}）。ダウンロードを確認してください。`));}
+  `${rows.length} 個の単語を書き出しました（${format==="csv"?"CSV":"Anki TSV"}）。ダウンロードを確認してください。`,`Se exportaron ${rows.length} palabra${rows.length===1?"":"s"} (${format==="csv"?"CSV":"Anki TSV"}): revisa tus descargas.`,`${rows.length}개 단어를 내보냈어요 (${format==="csv"?"CSV":"Anki TSV"}). 다운로드를 확인하세요.`));}
 $("exportCsv").onclick=()=>exportWords("csv");
 $("exportAnki").onclick=()=>exportWords("anki");
 $("next").onclick=nextPassage;
@@ -1129,14 +1150,19 @@ function renderStory(text,counts,gatePassed,note,questions){
  gateBtn.className=gatePassed?"":"bad";
  gateBtn.setAttribute("aria-expanded","false");
  $("gate").classList.remove("open");
- gateBtn.innerHTML=`${L("Quality gate","品質チェック")} ${gatePassed?"✓ "+L("passed","合格"):"✗ "+L("not fully passed","完全には合格せず")}`+
+ gateBtn.innerHTML=`${L("Quality gate","品質チェック","Control de calidad","품질 검사")} ${gatePassed?"✓ "+L("passed","合格","superado","통과"):"✗ "+L("not fully passed","完全には合格せず","no superado del todo","완전히 통과하지 못함")}`+
   `<span class="gate-arrow">▸</span>`;
  $("gateWrap").style.display="block";
  $("gate").innerHTML=words.map(w=>{const n=counts[w]||0;
   const src=bank.find(b=>b.word===w)||DICT[w]||{};
-  const sense=glossLang()==="ja"?(src.ja||src.sense):src.sense;
-  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${glossLang()==="ja"?`${w} は ${n} 回登場（2回以上必要）`:`${w} appears ${n}× (need ≥2)`}${sense?`, ${L("sense","意味")}: ${esc(sense)}`:""}</li>`;}).join("")
-  +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ "+L("Quality gate passed","品質チェック合格"):"✗ "+L("Quality gate not fully passed after retries — shown honestly, try generating again","再試行しても品質チェックに完全には合格しませんでした。正直に表示しています。もう一度生成してみてください")}</li>`
+  const gm=glossLang();
+  const sense=["ja","es","ko"].includes(gm)?(src[gm]||src.sense):src.sense;
+  const count={ja:`${w} は ${n} 回登場（2回以上必要）`,
+   es:`${w} aparece ${n}× (se necesitan ≥2)`,
+   ko:`${w} ${n}번 등장 (2번 이상 필요)`}[gm]
+   ||`${w} appears ${n}× (need ≥2)`;
+  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${count}${sense?`, ${L("sense","意味","significado","뜻")}: ${esc(sense)}`:""}</li>`;}).join("")
+  +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ "+L("Quality gate passed","品質チェック合格","Control de calidad superado","품질 검사 통과"):"✗ "+L("Quality gate not fully passed after retries — shown honestly, try generating again","再試行しても品質チェックに完全には合格しませんでした。正直に表示しています。もう一度生成してみてください","El control de calidad no se superó del todo tras los reintentos; se muestra con honestidad, prueba a generar otra vez","다시 시도해도 품질 검사를 완전히 통과하지 못했어요. 솔직하게 표시했으니 다시 만들어 보세요")}</li>`
   +(note?`<li>${esc(note)}</li>`:"");
  renderQuiz(questions);
  setReadMode("story");showView("read");}
@@ -1145,13 +1171,13 @@ function renderQuiz(questions){
  // with no names from any particular story.
  const qs=(Array.isArray(questions)?questions:[])
   .filter(q=>q&&q.question&&Array.isArray(q.options)&&q.options.length>=2);
- quizState=qs.length?qs:[{question:L("How well did you understand the story?","物語はどれくらい理解できましたか？"),
-   options:[L("I understood it","理解できた"),L("I missed some words","分からない単語があった")],answer_index:0,word:null,fallback:true}];
+ quizState=qs.length?qs:[{question:L("How well did you understand the story?","物語はどれくらい理解できましたか？","¿Cuánto entendiste la historia?","이야기를 얼마나 이해했나요?"),
+   options:[L("I understood it","理解できた","La entendí","이해했어요"),L("I missed some words","分からない単語があった","Hubo palabras que no entendí","모르는 단어가 있었어요")],answer_index:0,word:null,fallback:true}];
  $("quiz").innerHTML=quizState.map((q,qi)=>
   `<p>${esc(stripMd(q.question))}</p><div>`+
   q.options.map((o,oi)=>`<button class="ghost" data-q="${qi}" data-o="${oi}">${esc(stripMd(o))}</button>`).join(" ")+
   `</div><p class="feedback" id="fb-${qi}"></p>`).join("")
-  +(qs.length?"":`<p class="hint">${L("Self-check fallback: the story's questions could not be read this time.","自己チェック：今回は物語の質問を読み取れませんでした。")}</p>`);
+  +(qs.length?"":`<p class="hint">${L("Self-check fallback: the story's questions could not be read this time.","自己チェック：今回は物語の質問を読み取れませんでした。","Comprobación alternativa: esta vez no se pudieron leer las preguntas de la historia.","자체 확인: 이번에는 이야기의 질문을 읽지 못했어요.")}</p>`);
  $("quiz").querySelectorAll("button[data-q]").forEach(btn=>btn.onclick=()=>{
   const q=quizState[+btn.dataset.q],oi=+btn.dataset.o;
   if(q.answered)return; // one answer per question: no streak farming
@@ -1167,24 +1193,24 @@ function renderQuiz(questions){
    if(b){b.streak=(b.streak||0)+1;
     if(b.streak>=3){graduate(b);save();
      fb.textContent=L(`Correct — 🎓 "${q.word}" graduated! Three in a row, so it leaves the story rotation.`,
-      `正解 — 🎓「${q.word}」は卒業しました！3回連続正解したので、物語のローテーションから外れます。`);
-     show(L(`🎓 "${q.word}" graduated`,`🎓「${q.word}」は卒業しました`));}
+      `正解 — 🎓「${q.word}」は卒業しました！3回連続正解したので、物語のローテーションから外れます。`,`¡Correcto! 🎓 «${q.word}» se graduó: tres aciertos seguidos, así que sale de la rotación de historias.`,`정답이에요. 🎓 "${q.word}" 졸업! 세 번 연속 맞혀서 이야기 순환에서 빠져요.`);
+     show(L(`🎓 "${q.word}" graduated`,`🎓「${q.word}」は卒業しました`,`🎓 «${q.word}» se graduó`,`🎓 "${q.word}" 졸업`));}
     else{save();
      fb.textContent=L(`Correct. "${q.word}" is at ${b.streak}/3 — ${3-b.streak} more in a row and it graduates.`,
-      `正解。「${q.word}」は ${b.streak}/3 です。あと ${3-b.streak} 回連続正解で卒業です。`);}}
-   else fb.textContent=q.fallback?L("Good — words you know sink down the list.","いいですね。覚えた単語はリストの下の方へ下がります。"):
-    L("Correct. Words you know sink down the list; only missed words jump the queue.","正解。覚えた単語はリストの下の方へ下がり、間違えた単語だけが先頭に来ます。");}
+      `正解。「${q.word}」は ${b.streak}/3 です。あと ${3-b.streak} 回連続正解で卒業です。`,`Correcto. «${q.word}» va ${b.streak}/3: ${3-b.streak} acierto(s) seguido(s) más y se gradúa.`,`정답이에요. "${q.word}"는 ${b.streak}/3예요. ${3-b.streak}번 더 연속으로 맞히면 졸업해요.`);}}
+   else fb.textContent=q.fallback?L("Good — words you know sink down the list.","いいですね。覚えた単語はリストの下の方へ下がります。","Bien: las palabras que sabes bajan en la lista.","좋아요. 아는 단어는 목록 아래로 내려가요."):
+    L("Correct. Words you know sink down the list; only missed words jump the queue.","正解。覚えた単語はリストの下の方へ下がり、間違えた単語だけが先頭に来ます。","Correcto. Las palabras que sabes bajan en la lista; solo las falladas saltan al principio.","정답이에요. 아는 단어는 목록 아래로 내려가고, 틀린 단어만 앞으로 와요.");}
   else if(b){
    b.streak=0;b.wrong++;b.priority=9;save();
    fb.textContent=L(`Not quite. "${q.word}" resets to 0/3 and is now first in line — it will return in a different scene.`,
-    `惜しいです。「${q.word}」は 0/3 に戻り、先頭に来ました。別の場面でまた登場します。`);}
+    `惜しいです。「${q.word}」は 0/3 に戻り、先頭に来ました。別の場面でまた登場します。`,`Casi. «${q.word}» vuelve a 0/3 y ahora va primero: regresará en una escena distinta.`,`아쉬워요. "${q.word}"는 0/3으로 돌아가고 이제 맨 앞이에요. 다른 장면에서 다시 나올 거예요.`);}
   else fb.textContent=q.fallback?
-   L("That's fine — generate another story and the words will come back in a new scene.","大丈夫です。もう一つ物語を作れば、単語は新しい場面で戻ってきます。"):
-   L("Not quite — the missed word will return first in the next story.","惜しいです。間違えた単語は次の物語で先に登場します。");});}
+   L("That's fine — generate another story and the words will come back in a new scene.","大丈夫です。もう一つ物語を作れば、単語は新しい場面で戻ってきます。","No pasa nada: genera otra historia y las palabras volverán en una escena nueva.","괜찮아요. 이야기를 하나 더 만들면 단어들이 새 장면에서 돌아올 거예요."):
+   L("Not quite — the missed word will return first in the next story.","惜しいです。間違えた単語は次の物語で先に登場します。","Casi: la palabra fallada volverá primero en la próxima historia.","아쉬워요. 틀린 단어가 다음 이야기에서 먼저 다시 나올 거예요.");});}
 function mockStory(){
  currentEntry=null;renderedStoryId="mock";
  const counts={};Object.keys(DICT).forEach(w=>counts[w]=(MOCK.match(new RegExp("\\b"+w+"\\b","gi"))||[]).length);
- renderStory(MOCK,counts,true,L("Demo story (offline fallback) · New scene: bakery, not the print shop","デモ物語（オフライン用）· 新しい場面：パン屋、印刷店ではありません"),
+ renderStory(MOCK,counts,true,L("Demo story (offline fallback) · New scene: bakery, not the print shop","デモ物語（オフライン用）· 新しい場面：パン屋、印刷店ではありません","Historia de demostración (sin conexión) · Escena nueva: una panadería, no la copistería","데모 이야기(오프라인용) · 새 장면: 인쇄점이 아닌 빵집"),
   [{question:"Why did Maya add the charge?",
     options:["To punish customers","Because flour cost more","To close the shop"],
     answer_index:1,word:"subtle"}]);}
@@ -1193,17 +1219,24 @@ async function generateStory(){
  stopFullRead();
  const learning=learningWords(),pool=storyPool();
  if(!pool.length)return show(bank.length?
-  L("All your words have graduated 🎓 — read a passage and tap new words to keep going.","すべての単語が卒業しました 🎓。文章を読んで新しい単語をタップして続けましょう。"):
-  L("No words yet — read a passage first and tap words to save them.","単語はまだありません。まず文章を読んで、単語をタップして保存してください。"));
+  L("All your words have graduated 🎓 — read a passage and tap new words to keep going.","すべての単語が卒業しました 🎓。文章を読んで新しい単語をタップして続けましょう。","Todas tus palabras se graduaron 🎓: lee un texto y toca palabras nuevas para seguir.","모든 단어가 졸업했어요 🎓. 글을 읽고 새 단어를 눌러 계속하세요."):
+  L("No words yet — read a passage first and tap words to save them.","単語はまだありません。まず文章を読んで、単語をタップして保存してください。","Todavía no hay palabras: lee primero un texto y toca palabras para guardarlas.","아직 단어가 없어요. 먼저 글을 읽고 단어를 눌러 저장하세요."));
  const btns=[...document.querySelectorAll(".gen-btn")],labels=btns.map(b=>b.textContent);
  btns.forEach(b=>{b.disabled=true;
-  b.textContent=glossLang()==="ja"?`${pool.length} 個の単語で生成中…`
-   :`Generating with ${pool.length} word${pool.length>1?"s":""}…`;});
- show(glossLang()==="ja"
-  ?`この物語では学習中の単語 ${learning.length} 個のうち ${pool.length} 個を使います：`
+  b.textContent={ja:`${pool.length} 個の単語で生成中…`,
+   es:`Generando con ${pool.length} palabra${pool.length>1?"s":""}…`,
+   ko:`단어 ${pool.length}개로 만드는 중…`}[glossLang()]
+   ||`Generating with ${pool.length} word${pool.length>1?"s":""}…`;});
+ show({ja:`この物語では学習中の単語 ${learning.length} 個のうち ${pool.length} 個を使います：`
    +pool.map(b=>b.word).join(", ")
-   +(learning.length>pool.length?" — 間違えた単語が先で、残りは次の物語を待ちます。":"。")
-  :`This story uses ${pool.length} of your ${learning.length} learning words: `
+   +(learning.length>pool.length?" — 間違えた単語が先で、残りは次の物語を待ちます。":"。"),
+  es:`Esta historia usa ${pool.length} de tus ${learning.length} palabras en aprendizaje: `
+   +pool.map(b=>b.word).join(", ")
+   +(learning.length>pool.length?" — las falladas primero; el resto espera a la próxima historia.":"."),
+  ko:`이 이야기에서는 학습 중인 단어 ${learning.length}개 중 ${pool.length}개를 사용해요: `
+   +pool.map(b=>b.word).join(", ")
+   +(learning.length>pool.length?" — 틀린 단어가 먼저 나오고, 나머지는 다음 이야기를 기다려요.":".")
+ }[glossLang()]||`This story uses ${pool.length} of your ${learning.length} learning words: `
    +pool.map(b=>b.word).join(", ")
    +(learning.length>pool.length?
     " — missed words first, the rest wait for the next story.":"."));
@@ -1218,10 +1251,10 @@ async function generateStory(){
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
-  const note=L("B2 vocabulary","B2の語彙")+(data.scene?` · ${L("Scene","場面")}: ${data.scene}`:"");
+  const note=L("B2 vocabulary","B2の語彙","Vocabulario B2","B2 어휘")+(data.scene?` · ${L("Scene","場面","Escena","장면")}: ${data.scene}`:"");
   renderStory(data.story,data.counts||{},!!data.gate_passed,note,data.questions);
   const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
-   title:storyTitle||L("Your words, reborn","単語が再生しました"),date:new Date().toISOString(),
+   title:storyTitle||L("Your words, reborn","単語が再生しました","Tus palabras renacen","단어가 다시 태어났어요"),date:new Date().toISOString(),
    words:Object.keys(data.counts||{}).length?Object.keys(data.counts):pool.map(b=>b.word),
    text:data.story,counts:data.counts||{},gatePassed:!!data.gate_passed,note,
    scene:data.scene||"",
@@ -1230,8 +1263,8 @@ async function generateStory(){
   history=[entry,...history].slice(0,20);persistHistory();renderHome();
  }catch(e){
   show(L("Story generation isn't available right now ("+e.message+"). Please try again in a moment.",
-   "今は物語を生成できません（"+e.message+"）。少し待ってからもう一度お試しください。"));
-  $("story").innerHTML=`<button class="ghost" onclick="mockStory()">${L("Read a demo story instead","代わりにデモ物語を読む")}</button>`;
+   "今は物語を生成できません（"+e.message+"）。少し待ってからもう一度お試しください。","La generación de historias no está disponible ahora ("+e.message+"). Inténtalo de nuevo en un momento.","지금은 이야기를 만들 수 없어요 ("+e.message+"). 잠시 후 다시 시도해 주세요."));
+  $("story").innerHTML=`<button class="ghost" onclick="mockStory()">${L("Read a demo story instead","代わりにデモ物語を読む","Leer una historia de demostración","데모 이야기 읽기")}</button>`;
   $("gate").innerHTML="";$("gateWrap").style.display="none";$("quiz").innerHTML="";
   renderedStoryId=null;hasStory=!!currentEntry;renderHome();
   setReadMode("story");showView("read");
@@ -1255,11 +1288,11 @@ $("gateToggle").onclick=()=>{
  const arrow=$("gateToggle").querySelector(".gate-arrow");
  if(arrow)arrow.textContent=open?"▾":"▸";};
 window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w&&!x.graduated);
- if(b&&!ok){b.streak=0;b.wrong++;b.priority=9;show(L(`Not quite. "${w}" resets to 0/3 and is now first in line — it will return in a different scene.`,`惜しいです。「${w}」は 0/3 に戻り、先頭に来ました。別の場面でまた登場します。`));}
+ if(b&&!ok){b.streak=0;b.wrong++;b.priority=9;show(L(`Not quite. "${w}" resets to 0/3 and is now first in line — it will return in a different scene.`,`惜しいです。「${w}」は 0/3 に戻り、先頭に来ました。別の場面でまた登場します。`,`Casi. «${w}» vuelve a 0/3 y ahora va primero: regresará en una escena distinta.`,`아쉬워요. "${w}"는 0/3으로 돌아가고 이제 맨 앞이에요. 다른 장면에서 다시 나올 거예요.`));}
  else if(b){b.streak=(b.streak||0)+1;
-  if(b.streak>=3){graduate(b);show(L(`🎓 "${w}" graduated`,`🎓「${w}」は卒業しました`));}
-  else show(L(`Correct. "${w}" is at ${b.streak}/3.`,`正解。「${w}」は ${b.streak}/3 です。`));}
- else show(L("Correct. Words you know sink down the list; only missed words jump the queue.","正解。覚えた単語はリストの下の方へ下がり、間違えた単語だけが先頭に来ます。"));save();};
+  if(b.streak>=3){graduate(b);show(L(`🎓 "${w}" graduated`,`🎓「${w}」は卒業しました`,`🎓 «${w}» se graduó`,`🎓 "${w}" 졸업`));}
+  else show(L(`Correct. "${w}" is at ${b.streak}/3.`,`正解。「${w}」は ${b.streak}/3 です。`,`Correcto. «${w}» va ${b.streak}/3.`,`정답이에요. "${w}"는 ${b.streak}/3예요.`));}
+ else show(L("Correct. Words you know sink down the list; only missed words jump the queue.","正解。覚えた単語はリストの下の方へ下がり、間違えた単語だけが先頭に来ます。","Correcto. Las palabras que sabes bajan en la lista; solo las falladas saltan al principio.","정답이에요. 아는 단어는 목록 아래로 내려가고, 틀린 단어만 앞으로 와요."));save();};
 ["contextmenu","selectstart"].forEach(ev=>{
  $("passageCard").addEventListener(ev,e=>e.preventDefault());
  $("story").addEventListener(ev,e=>e.preventDefault());});
@@ -1271,9 +1304,13 @@ document.addEventListener("selectionchange",()=>{
 $("langZh").onclick=()=>setLang("zh");
 $("langEn").onclick=()=>setLang("en");
 $("langJa").onclick=()=>setLang("ja");
+$("langEs").onclick=()=>setLang("es");
+$("langKo").onclick=()=>setLang("ko");
 $("chooseZh").onclick=()=>setLang("zh");
 $("chooseEn").onclick=()=>setLang("en");
 $("chooseJa").onclick=()=>setLang("ja");
+$("chooseEs").onclick=()=>setLang("es");
+$("chooseKo").onclick=()=>setLang("ko");
 applyLang();
 setPassage(passageIdx);save(); // persist normalised bank fields
 if(!lang)$("langOverlay").classList.add("open"); // first open: choose
