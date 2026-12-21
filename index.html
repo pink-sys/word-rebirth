@@ -103,6 +103,11 @@ h1 .zh{white-space:nowrap}
 #pop .pop-title{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent);
   text-transform:uppercase;margin-bottom:5px}
 #pop .pop-translation{font-size:15.5px;line-height:1.7;color:#374151}
+#pop .pop-structure{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+#pop .pop-structure-title{font-size:12px;font-weight:700;letter-spacing:.08em;
+  color:var(--accent);text-transform:uppercase;margin-bottom:5px}
+#pop .pop-structure-body{font-size:14px;line-height:1.65;color:#374151;
+  white-space:pre-line}
 #pop .listen{margin-left:8px;vertical-align:2px;padding:5px 11px;font-size:12.5px}
 #pop .pop-listen-row{margin-top:10px}
 #bank li .listen,#graduated li .listen{padding:5px 10px;font-size:13px;line-height:1}
@@ -602,8 +607,10 @@ function bindReading(root,useLocal){
  root.querySelectorAll(".sent").forEach(el=>{let t,fired=false;
   const start=e=>{const x=e.clientX;fired=false;t=setTimeout(()=>{fired=true;
    suppressClickUntil=Infinity;
-   if(el.dataset.zh&&glossLang()==="zh")showTranslationPop(el.dataset.zh,el,x,el.dataset.en);
-   else translateSentence(el.dataset.en,el,x);},550);};
+   // Preset passage sentences carry a pre-written translation: show it
+   // at once, and let translateSentence fill in the structure breakdown.
+   translateSentence(el.dataset.en,el,x,
+    glossLang()==="zh"?el.dataset.zh:null);},550);};
   const end=()=>{clearTimeout(t);if(fired)suppressClickUntil=Date.now()+700;};
   el.addEventListener("pointerdown",start);
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,end));});
@@ -819,31 +826,44 @@ function showDefineErrorPop(w,el){
   `<div class="pop-loading">Couldn't load the meaning just now. Tap the word again to retry.</div>`;
  placePop(el);bindPopListen(w);
 }
-function showTranslationPop(text,el,x,en){
+function showTranslationPop(text,el,x,en,structure){
  const pop=$("pop");pop.classList.add("wide");
- pop.innerHTML=`<div class="pop-title">${glossLang()==="en"?"In simple English":"整句翻译"}</div>`+
+ const enMode=glossLang()==="en";
+ pop.innerHTML=`<div class="pop-title">${enMode?"In simple English":"整句翻译"}</div>`+
   `<div class="pop-translation">${esc(text)}</div>`+
+  (structure?`<div class="pop-structure">`+
+   `<div class="pop-structure-title">${enMode?"Sentence structure":"句子结构"}</div>`+
+   `<div class="pop-structure-body">${esc(structure)}</div></div>`:"")+
   (en?`<div class="pop-listen-row">${listenBtnHtml("🔊 Listen to sentence")}</div>`:"");
  placePop(el,x);bindPopListen(en);
 }
 const translateCache=new Map(Object.entries(
  JSON.parse(localStorage.getItem("wr-translate-cache")||"{}")));
-async function translateSentence(en,el,x){
- // Story sentences have no pre-written translation; the proxy helps on
- // demand (Chinese translation, or a simple-English paraphrase in
- // English-only mode) and both sides cache it per language.
+async function translateSentence(en,el,x,preset){
+ // Long-press sentence help from the proxy: translation (or a
+ // simple-English paraphrase in English-only mode) plus a structure
+ // breakdown, from one model call, cached both sides per language.
+ // Preset passage sentences pass their pre-written translation as
+ // `preset`: it shows instantly while the structure loads.
  if(!en)return;
  const mode=glossLang(),seq=++popSeq;
  const cacheKey=mode+"\n"+en;
- // Entries cached before the language choice existed are Chinese.
- const cached=translateCache.get(cacheKey)
+ // Entries cached before the language choice existed are Chinese, and
+ // entries cached before the structure breakdown are plain strings:
+ // those count as a miss so the next long-press refetches with
+ // structure and overwrites them.
+ let cached=translateCache.get(cacheKey)
   ||(mode==="zh"?translateCache.get(en):null);
- if(cached)return showTranslationPop(cached,el,x,en);
+ if(typeof cached==="string")cached=null;
+ if(cached&&cached.structure)
+  return showTranslationPop(preset||cached.text,el,x,en,cached.structure);
  const title=mode==="en"?"In simple English":"整句翻译";
  const pop=$("pop");pop.classList.add("wide");
- pop.innerHTML=`<div class="pop-title">${title}</div>`+
-  `<div class="pop-loading">${mode==="en"?"Restating this sentence…":"Translating this sentence…"}</div>`;
- placePop(el,x);
+ if(preset)showTranslationPop(preset,el,x,en);
+ else{
+  pop.innerHTML=`<div class="pop-title">${title}</div>`+
+   `<div class="pop-loading">${mode==="en"?"Restating this sentence…":"Translating this sentence…"}</div>`;
+  placePop(el,x);}
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
   const r=await fetch("/word-rebirth/api/translate",{method:"POST",
@@ -853,12 +873,16 @@ async function translateSentence(en,el,x){
   const data=await r.json().catch(()=>({}));
   const text=data[mode];
   if(!r.ok||!text)throw new Error(data.error||("HTTP "+r.status));
-  translateCache.set(cacheKey,text);
+  const entry={text:text,structure:data.structure||""};
+  translateCache.set(cacheKey,entry);
   try{localStorage.setItem("wr-translate-cache",
    JSON.stringify(Object.fromEntries(translateCache)));}catch(e){}
-  if(seq===popSeq&&pop.style.display!=="none")showTranslationPop(text,el,x,en);
+  if(seq===popSeq&&pop.style.display!=="none")
+   showTranslationPop(preset||text,el,x,en,entry.structure);
  }catch(e){
-  if(seq===popSeq&&pop.style.display!=="none"){
+  // With a preset translation already on screen, a failed structure
+  // fetch just leaves the card as it is.
+  if(!preset&&seq===popSeq&&pop.style.display!=="none"){
    pop.innerHTML=`<div class="pop-title">${title}</div>`+
     `<div class="pop-loading">Couldn't load that just now. Long-press again to retry.</div>`;
    placePop(el,x);}}

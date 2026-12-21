@@ -25,9 +25,13 @@ POST /api/define  {"word": "budget", "sentence": "...the sentence..."}
 The sense is the one the word carries in that sentence.
 
 POST /api/translate  {"sentence": "...", "lang": "zh"|"en"}
--> {"zh": "..."} or {"en": "..."}  (long-press sentence help: Chinese
-translation by default, or a simple-English paraphrase for readers who
-do not read Chinese; cached both sides, per language.)
+-> {"zh": "...", "structure": "主句：...\\n..."} or
+   {"en": "...", "structure": "Main clause: ...\\n..."}
+Long-press sentence help: Chinese translation by default, or a
+simple-English paraphrase for readers who do not read Chinese. The
+same single model call also breaks the sentence into main clause /
+subordinate clauses / modifiers plus a one-line explanation, in the
+reader's language. Cached both sides, per language.
 POST /api/tts  {"text": "morning"}  -> audio/mpeg bytes
 Pronunciation via Unisound u2-tts over its WebSocket sync API
 (wss://maas-api.unisound.com/v1/ws/tts?model=u2-tts, English voice
@@ -212,24 +216,64 @@ def translate(sentence, lang="zh"):
     key = (sentence, lang)
     if key in _translate_cache:
         return _translate_cache[key]
+    # One call returns both the translation/paraphrase and a structure
+    # breakdown (main clause / subordinate clauses / modifiers + a
+    # one-line explanation), so the long-press card needs no second
+    # request. The explanation follows the reader's language.
     if lang == "en":
         # For readers who do not read Chinese: restate the sentence in
         # simpler English instead of translating it.
-        prompt = ("Rewrite this English sentence in simpler English for "
-                  "a CEFR B2 learner, keeping the same meaning. Use "
-                  "common words and a clear structure. Reply with ONLY "
-                  "the rewritten sentence, no quotes, no explanation:\n"
-                  + sentence)
+        prompt = ("You help a CEFR B2 learner read English sentences.\n"
+                  f'Sentence: "{sentence}"\n'
+                  "Reply with ONLY a JSON object, no markdown, in this "
+                  "shape:\n"
+                  '{"text": "the sentence rewritten in simpler English, '
+                  'same meaning, common words", '
+                  '"structure": "Main clause: <exact words from the '
+                  'sentence> (what it does)\\n'
+                  'Clause/modifier: <exact words> (what it adds)\\n'
+                  'In short: <one simple sentence explaining how the '
+                  'parts fit together>"}\n'
+                  "Structure rules: 2-4 lines, quote exact fragments of "
+                  "the sentence, name each part (main clause, relative "
+                  "clause, time clause, reason clause, participle "
+                  "phrase, prepositional phrase...). If it is one "
+                  "simple clause, say so in one line instead of "
+                  "inventing parts. Simple English only, under 60 words "
+                  "for the whole structure.")
     else:
-        prompt = ("Translate this English sentence into natural, simple "
-                  "Chinese for a CEFR B2 learner. Reply with ONLY the "
-                  "Chinese translation, no quotes, no explanation:\n"
-                  + sentence)
+        prompt = ("你帮助一位 CEFR B2 英语学习者读懂英文句子。\n"
+                  f'句子："{sentence}"\n'
+                  "只回复一个 JSON 对象，不要 markdown，格式：\n"
+                  '{"text": "自然、简单的中文翻译", '
+                  '"structure": "主句：<句子原文片段>（作用说明）\\n'
+                  '从句/修饰：<句子原文片段>（补充说明什么）\\n'
+                  '一句话：<一句话讲清各部分怎么拼在一起>"}\n'
+                  "结构规则：2-4 行，引用句子原文片段，每部分标明类型"
+                  "（主句、定语从句、时间状语从句、原因状语从句、"
+                  "分词短语、介词短语等）。如果只是一个简单句，"
+                  "一行说明主语+谓语即可，不要硬拆。中文说明，"
+                  "结构部分总共不超过 180 字。")
     text, _ = chat(prompt, timeout=60)
-    result = strip_markdown(text).strip().strip('"').strip("“”")[:300]
+    result, structure = "", ""
+    m = re.search(r"\{.*\}", text, re.S)
+    if m:
+        try:
+            d = json.loads(m.group(0))
+            result = strip_markdown(str(d.get("text", ""))).strip()[:300]
+            structure = strip_markdown(
+                str(d.get("structure", ""))).strip()[:600]
+        except (ValueError, AttributeError):
+            result, structure = "", ""
+    if not result:
+        # Model ignored the JSON shape: fall back to treating the whole
+        # reply as the translation, with no structure, rather than
+        # failing the long-press card outright.
+        result = strip_markdown(text).strip().strip('"').strip("“”")[:300]
+        structure = ""
     if not result:
         raise ValueError("empty translation")
-    out = {lang: result}
+    out = {lang: result, "structure": structure}
     _translate_cache[key] = out
     return out
 

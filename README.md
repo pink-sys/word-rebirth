@@ -16,8 +16,10 @@ Built for ForgeHacks December 2026 (AI + Education).
    not an accusation); any other word joins the word bank only if you
    tap "Add".
 2. **Long-press** a sentence for a full-sentence translation — or, in
-   English-only mode, a simple-English paraphrase — for the moments when
-   every word is familiar but the sentence still won't parse.
+   English-only mode, a simple-English paraphrase — plus a structure
+   breakdown (main clause, subordinate clauses, modifiers, and how they
+   fit together), for the moments when every word is familiar but the
+   sentence still won't parse.
 3. **Generate**: saved words return inside a brand-new story. Scenes come
    from a pool of 22 settings, avoiding your recent stories; at most six
    words per story, missed words first. A visible quality gate checks
