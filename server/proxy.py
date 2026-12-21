@@ -28,10 +28,19 @@ POST /api/translate  {"sentence": "...", "lang": "zh"|"en"}
 -> {"zh": "..."} or {"en": "..."}  (long-press sentence help: Chinese
 translation by default, or a simple-English paraphrase for readers who
 do not read Chinese; cached both sides, per language.)
-(Caddy strips /word-rebirth/api, so /define, /story and /translate
-are accepted too.)
+POST /api/tts  {"text": "morning"}  -> audio/mpeg bytes
+Pronunciation via Unisound u2-tts over its WebSocket sync API
+(wss://maas-api.unisound.com/v1/ws/tts?model=u2-tts, English voice
+en_female_jane); there is no OpenAI-style /audio/speech endpoint.
+Synthesized audio is cached on disk (tts-cache/ next to this file's
+parent directory), so a word or sentence is only synthesized once.
+The page needs this because some Android browsers (vivo) have no
+speechSynthesis at all.
+(Caddy strips /word-rebirth/api, so /define, /story, /translate and
+/tts are accepted too.)
 """
-import json, os, random, re, time, urllib.request
+import base64, hashlib, json, os, random, re, socket, ssl, struct
+import time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = os.environ.get("UNISOUND_API_KEY", "")
@@ -42,6 +51,12 @@ MAX_ATTEMPTS = 3
 # a bigger list makes the quality gate fail and retries double the
 # wait, so anything beyond 6 is dropped here too.
 MAX_WORDS = 6
+TTS_MODEL = os.environ.get("UNISOUND_TTS_MODEL", "u2-tts")
+TTS_VOICE = os.environ.get("UNISOUND_TTS_VOICE", "en_female_jane")
+TTS_CACHE_DIR = os.environ.get(
+    "TTS_CACHE_DIR",
+    os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "tts-cache"))
 
 # Scene pool: (label returned to the page, setting given to the model,
 # keywords that mark the scene as used in an "avoid" title/scene string).
@@ -318,13 +333,137 @@ def generate(words, avoid=None):
                         "(appearances in the questions do not count).")
     return best[1]
 
+def _ws_synthesize(text):
+    """One Unisound u2-tts sync session: send a start frame, collect
+    binary MP3 chunks until the control frame says end. Stdlib-only
+    WebSocket client (the proxy has no third-party dependencies)."""
+    parsed = urllib.parse.urlparse(BASE)
+    host = parsed.hostname or "maas-api.unisound.com"
+    secure = parsed.scheme != "http"
+    port = parsed.port or (443 if secure else 80)
+    path = "/v1/ws/tts?model=" + urllib.parse.quote(TTS_MODEL)
+    sock = socket.create_connection((host, port), timeout=30)
+    if secure:
+        sock = ssl.create_default_context().wrap_socket(
+            sock, server_hostname=host)
+    buf = b""
+    try:
+        ws_key = base64.b64encode(os.urandom(16)).decode()
+        sock.sendall((
+            f"GET {path} HTTP/1.1\r\nHost: {host}\r\n"
+            "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {ws_key}\r\n"
+            "Sec-WebSocket-Version: 13\r\n"
+            f"Authorization: Bearer {KEY}\r\n\r\n").encode())
+        while b"\r\n\r\n" not in buf:
+            chunk = sock.recv(4096)
+            if not chunk:
+                raise ConnectionError("tts handshake closed")
+            buf += chunk
+        head, buf = buf.split(b"\r\n\r\n", 1)
+        if b" 101 " not in head.split(b"\r\n", 1)[0]:
+            raise ConnectionError("tts handshake failed: "
+                                  + head.split(b"\r\n", 1)[0]
+                                  .decode(errors="replace"))
+        def send_frame(opcode, payload):
+            mask = os.urandom(4)
+            masked = bytes(c ^ mask[i % 4] for i, c in enumerate(payload))
+            ln = len(payload)
+            if ln < 126:
+                hdr = bytes([0x80 | opcode, 0x80 | ln])
+            elif ln < 65536:
+                hdr = bytes([0x80 | opcode, 0x80 | 126]) + struct.pack(">H", ln)
+            else:
+                hdr = bytes([0x80 | opcode, 0x80 | 127]) + struct.pack(">Q", ln)
+            sock.sendall(hdr + mask + masked)
+        def recvn(n):
+            nonlocal buf
+            while len(buf) < n:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    raise EOFError("tts stream closed")
+                buf += chunk
+            out, buf = buf[:n], buf[n:]
+            return out
+        send_frame(1, json.dumps({
+            "type": "start", "text": text,
+            "voice_setting": {"voice_id": TTS_VOICE, "language": "en"},
+            "audio_setting": {"audio_sample_rate": 32000,
+                              "format": "mp3"}}).encode())
+        audio, frag, frag_op = b"", b"", None
+        while True:
+            b0, b1 = recvn(2)
+            fin, op, ln = b0 & 0x80, b0 & 0x0F, b1 & 0x7F
+            if ln == 126:
+                ln = struct.unpack(">H", recvn(2))[0]
+            elif ln == 127:
+                ln = struct.unpack(">Q", recvn(8))[0]
+            payload = recvn(ln) if ln else b""
+            if op == 9:      # ping -> pong
+                send_frame(10, payload)
+                continue
+            if op == 8:      # close
+                break
+            if op != 0:
+                frag_op = op
+            frag += payload
+            if not fin:
+                continue
+            data, cur, frag, frag_op = frag, frag_op, b"", None
+            if cur == 1:     # control frame (JSON)
+                ctrl = json.loads(data.decode(errors="replace"))
+                code = (ctrl.get("base_resp") or {}).get("status_code", 0)
+                if code != 0:
+                    raise ConnectionError(f"tts status_code {code}")
+                if ctrl.get("end"):
+                    break
+            elif cur == 2:   # binary audio chunk
+                audio += data
+    finally:
+        try:
+            sock.close()
+        except Exception:
+            pass
+    if not audio:
+        raise ConnectionError("tts returned no audio")
+    return audio
+
+def tts(text):
+    """MP3 bytes for text, disk-cached so repeats are instant and do
+    not burn the TTS character quota again."""
+    text = " ".join(str(text or "").split())[:500]
+    if not text or not re.search(r"[A-Za-z]", text):
+        raise ValueError("bad text")
+    name = hashlib.sha256(
+        (TTS_MODEL + "\n" + TTS_VOICE + "\n" + text).encode()
+    ).hexdigest() + ".mp3"
+    path = os.path.join(TTS_CACHE_DIR, name)
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+        if data:
+            return data
+    except OSError:
+        pass
+    data = _ws_synthesize(text)
+    try:
+        os.makedirs(TTS_CACHE_DIR, exist_ok=True)
+        tmp = path + f".tmp{os.getpid()}"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    except OSError:
+        pass  # cache is best-effort; still serve the audio
+    return data
+
 class H(BaseHTTPRequestHandler):
     def do_POST(self):
         # /story, /define are what remains after Caddy
         # handle_path /word-rebirth/api/*
         if self.path not in ("/api/story", "/story",
                              "/api/define", "/define",
-                             "/api/translate", "/translate") or not KEY:
+                             "/api/translate", "/translate",
+                             "/api/tts", "/tts") or not KEY:
             return self._send(404, {"error": "not found or key not configured"})
         try:
             body = json.loads(
@@ -332,7 +471,9 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self._send(400, {"error": "bad request body"})
         try:
-            if self.path.endswith("translate"):
+            if self.path.endswith("tts"):
+                self._send_audio(tts(body.get("text", "")))
+            elif self.path.endswith("translate"):
                 self._send(200, translate(body.get("sentence", ""),
                                           body.get("lang", "zh")))
             elif self.path.endswith("define"):
@@ -347,6 +488,12 @@ class H(BaseHTTPRequestHandler):
             self._send(400, {"error": "bad input or unusable reply"})
         except Exception as e:  # upstream failure: honest error, no key leak
             self._send(502, {"error": f"request failed: {type(e).__name__}"})
+    def _send_audio(self, data):
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/mpeg")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.end_headers(); self.wfile.write(data)
     def _send(self, code, obj):
         body = json.dumps(obj).encode()
         self.send_response(code)
