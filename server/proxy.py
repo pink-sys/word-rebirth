@@ -24,9 +24,10 @@ POST /api/define  {"word": "budget", "sentence": "...the sentence..."}
 -> {"word": "budget", "pos": "n.", "sense_en": "...", "sense_zh": "..."}
 The sense is the one the word carries in that sentence.
 
-POST /api/translate  {"sentence": "..."}
--> {"zh": "..."}  (long-press sentence translation in the story,
-where no pre-written translation exists; cached both sides.)
+POST /api/translate  {"sentence": "...", "lang": "zh"|"en"}
+-> {"zh": "..."} or {"en": "..."}  (long-press sentence help: Chinese
+translation by default, or a simple-English paraphrase for readers who
+do not read Chinese; cached both sides, per language.)
 (Caddy strips /word-rebirth/api, so /define, /story and /translate
 are accepted too.)
 """
@@ -187,22 +188,34 @@ def define(word, sentence):
 
 _translate_cache = {}
 
-def translate(sentence):
+def translate(sentence, lang="zh"):
     sentence = " ".join(str(sentence or "").split())[:500]
     if not sentence or not re.search(r"[A-Za-z]", sentence):
         raise ValueError("bad sentence")
-    if sentence in _translate_cache:
-        return _translate_cache[sentence]
-    prompt = ("Translate this English sentence into natural, simple "
-              "Chinese for a CEFR B2 learner. Reply with ONLY the "
-              "Chinese translation, no quotes, no explanation:\n"
-              + sentence)
+    if lang not in ("zh", "en"):
+        lang = "zh"
+    key = (sentence, lang)
+    if key in _translate_cache:
+        return _translate_cache[key]
+    if lang == "en":
+        # For readers who do not read Chinese: restate the sentence in
+        # simpler English instead of translating it.
+        prompt = ("Rewrite this English sentence in simpler English for "
+                  "a CEFR B2 learner, keeping the same meaning. Use "
+                  "common words and a clear structure. Reply with ONLY "
+                  "the rewritten sentence, no quotes, no explanation:\n"
+                  + sentence)
+    else:
+        prompt = ("Translate this English sentence into natural, simple "
+                  "Chinese for a CEFR B2 learner. Reply with ONLY the "
+                  "Chinese translation, no quotes, no explanation:\n"
+                  + sentence)
     text, _ = chat(prompt, timeout=60)
-    zh = strip_markdown(text).strip().strip('"').strip("“”")[:300]
-    if not zh:
+    result = strip_markdown(text).strip().strip('"').strip("“”")[:300]
+    if not result:
         raise ValueError("empty translation")
-    out = {"zh": zh}
-    _translate_cache[sentence] = out
+    out = {lang: result}
+    _translate_cache[key] = out
     return out
 
 def strip_markdown(text):
@@ -320,7 +333,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(400, {"error": "bad request body"})
         try:
             if self.path.endswith("translate"):
-                self._send(200, translate(body.get("sentence", "")))
+                self._send(200, translate(body.get("sentence", ""),
+                                          body.get("lang", "zh")))
             elif self.path.endswith("define"):
                 self._send(200, define(str(body.get("word", "")),
                                        body.get("sentence", "")))

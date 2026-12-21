@@ -216,6 +216,29 @@ button.small{padding:7px 12px;font-size:12.5px}
 #gateToggle .gate-arrow{float:right;color:var(--muted)}
 #gate{display:none;margin-top:8px}
 #gate.open{display:flex}
+
+/* definition language: 中文释义 / English only */
+.lang-row{display:flex;align-items:center;gap:10px;margin:18px 0 0;
+  font:600 13px/1.4 system-ui,sans-serif;color:var(--muted)}
+.lang-toggle{display:inline-flex;background:rgba(255,253,248,.85);
+  border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang-toggle button{background:transparent;border:none;color:var(--muted);
+  padding:7px 14px;font-size:13px;border-radius:999px;box-shadow:none}
+.lang-toggle button:hover{background:var(--accent-2);box-shadow:none}
+.lang-toggle button.active{background:var(--accent);color:#fff}
+#langOverlay{position:fixed;inset:0;z-index:60;display:none;
+  align-items:center;justify-content:center;padding:20px;
+  background:rgba(31,42,51,.45);backdrop-filter:blur(3px)}
+#langOverlay.open{display:flex}
+.lang-card{background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:28px 24px;max-width:420px;width:100%;
+  text-align:center;box-shadow:0 24px 50px -18px rgba(31,42,51,.5);
+  animation:pop .22s ease}
+.lang-card h2{margin:0 0 6px;font-size:21px}
+.lang-card p{color:var(--muted);margin:0 0 20px;font-size:14.5px;
+  font-family:system-ui,sans-serif;line-height:1.6}
+.lang-card .lang-choices{display:flex;flex-direction:column;gap:10px}
+.lang-card .lang-choices button{width:100%;padding:14px;font-size:15.5px}
 </style></head><body>
 <div class="wrap">
 <section class="view active" id="view-home">
@@ -228,6 +251,11 @@ button.small{padding:7px 12px;font-size:12.5px}
     <div class="step"><span>02</span>Sense gets locked</div>
     <div class="step"><span>03</span>Reborn in a new scene</div>
     <div class="step"><span>04</span>Missed words hurry back</div>
+  </div>
+  <div class="lang-row"><span>Definitions · 释义语言</span>
+    <span class="lang-toggle" role="group" aria-label="Definition language">
+      <button id="langZh" type="button">中文释义</button><button id="langEn" type="button">English only</button>
+    </span>
   </div>
 </header>
 
@@ -259,11 +287,11 @@ button.small{padding:7px 12px;font-size:12.5px}
 
 <section class="view" id="view-read">
 <div class="card" id="passageCard"><h2>Today's passage <span id="passageName"></span></h2><p id="passage"></p>
-<p class="hint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
+<p class="hint" id="passageHint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
 <div class="actions"><button class="gen-btn" id="genRead">Generate a new story</button> <button class="ghost" id="next">I understand this — next passage</button></div></div>
 
 <div class="card" id="storyCard" style="display:none"><h2>Your words, reborn</h2><div id="story"></div>
-<p class="hint">Tap any word in the story to see what it means here; long-press a sentence for its translation.</p>
+<p class="hint" id="storyHint">Tap any word in the story to see what it means here; long-press a sentence for its translation.</p>
 <div id="gateWrap"><button id="gateToggle" aria-expanded="false"></button><ul id="gate"></ul></div>
 <h3>Check yourself</h3><div id="quiz"></div>
 <h3>Keep going</h3>
@@ -286,6 +314,16 @@ button.small{padding:7px 12px;font-size:12.5px}
   </div>
 </nav>
 <div id="pop" role="dialog" aria-hidden="true"></div>
+<div id="langOverlay" role="dialog" aria-modal="true" aria-label="Choose definition language">
+  <div class="lang-card">
+    <h2>Word Rebirth <span class="zh">生词重生</span></h2>
+    <p>Which language should word definitions use?<br>单词释义用哪种语言？You can switch any time on Home.</p>
+    <div class="lang-choices">
+      <button id="chooseZh" type="button">中文释义</button>
+      <button id="chooseEn" type="button" class="ghost">English only</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const DICT1={
@@ -409,6 +447,32 @@ function nextPassage(){
  show(`New passage: ${PASSAGES[passageIdx].name}. Your word bank is untouched — tap the new dotted words to add them.`);
 }
 
+// Definition language: "zh" shows Chinese glosses + sentence
+// translation; "en" (English only) hides every Chinese gloss and
+// long-press restates the sentence in simpler English instead, for
+// readers who do not read Chinese. Chosen on first open, switchable
+// on Home, kept in localStorage.
+let lang=localStorage.getItem("wr-lang");
+if(lang!=="zh"&&lang!=="en")lang=null; // null = not chosen yet
+const glossLang=()=>lang||"zh"; // Chinese until the first choice is made
+function applyLang(){
+ const en=glossLang()==="en";
+ $("langZh").classList.toggle("active",!en);
+ $("langEn").classList.toggle("active",en);
+ $("passageHint").textContent="Tap any word to see what it means here. "
+  +"Dotted words save automatically; others join your word bank only "
+  +"if you tap “Add”. Long-press a sentence for "
+  +(en?"it in simpler English.":"its translation.");
+ $("storyHint").textContent="Tap any word in the story to see what it "
+  +"means here; long-press a sentence for "
+  +(en?"it in simpler English.":"its translation.");
+}
+function setLang(l){
+ lang=l;
+ try{localStorage.setItem("wr-lang",l);}catch(e){}
+ $("langOverlay").classList.remove("open");
+ hidePop();applyLang();renderBank(); // bank glosses + history dates follow
+}
 let bank=JSON.parse(localStorage.getItem("wr-bank")||"[]");
 // Graduation: streak = correct answers in a row; 3 in a row (or the
 // "I know this now" self-rating) graduates a word out of the story
@@ -481,8 +545,9 @@ function renderHistory(){
  $("historyCard").style.display=history.length?"block":"none";
  $("historyList").innerHTML=history.map(h=>{
   const d=new Date(h.date);
-  const when=isNaN(d)?"":d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})
-   +" · "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+  const locale=glossLang()==="en"?"en-US":undefined;
+  const when=isNaN(d)?"":d.toLocaleDateString(locale,{month:"short",day:"numeric",year:"numeric"})
+   +" · "+d.toLocaleTimeString(locale,{hour:"numeric",minute:"2-digit"});
   const n=(h.words||Object.keys(h.counts||{})).length;
   return `<li><button class="history-open" data-open="${esc(h.id)}">
    <span class="history-title">${esc(h.title||"Your words, reborn")}</span>
@@ -523,7 +588,7 @@ function bindReading(root,useLocal){
  root.querySelectorAll(".sent").forEach(el=>{let t,fired=false;
   const start=e=>{const x=e.clientX;fired=false;t=setTimeout(()=>{fired=true;
    suppressClickUntil=Infinity;
-   if(el.dataset.zh)showTranslationPop(el.dataset.zh,el,x);
+   if(el.dataset.zh&&glossLang()==="zh")showTranslationPop(el.dataset.zh,el,x);
    else translateSentence(el.dataset.en,el,x);},550);};
   const end=()=>{clearTimeout(t);if(fired)suppressClickUntil=Date.now()+700;};
   el.addEventListener("pointerdown",start);
@@ -561,7 +626,8 @@ function showPop(w,d,el,state,context){
  // (non-target word: joins the bank only when the button is tapped).
  const pop=$("pop");pop.classList.remove("wide");
  pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span><span class="pop-pos">${esc(d.pos||"")}</span></div>`+
-  `<div class="pop-sense">${esc(d.sense)}</div><div class="pop-zh">${esc(d.zh)}</div>`+
+  `<div class="pop-sense">${esc(d.sense)}</div>`+
+  (glossLang()==="zh"&&d.zh?`<div class="pop-zh">${esc(d.zh)}</div>`:"")+
   (d.locked?`<div class="pop-locked">Sense locked: ${esc(d.locked)}</div>`:"")+
   (state==="add"
    ?`<div class="pop-add"><button id="popAdd">Add to word bank</button></div>`
@@ -586,40 +652,47 @@ function showDefineErrorPop(w,el){
   `<div class="pop-loading">Couldn't load the meaning just now. Tap the word again to retry.</div>`;
  placePop(el);
 }
-function showTranslationPop(zh,el,x){
+function showTranslationPop(text,el,x){
  const pop=$("pop");pop.classList.add("wide");
- pop.innerHTML=`<div class="pop-title">整句翻译</div>`+
-  `<div class="pop-translation">${esc(zh)}</div>`;
+ pop.innerHTML=`<div class="pop-title">${glossLang()==="en"?"In simple English":"整句翻译"}</div>`+
+  `<div class="pop-translation">${esc(text)}</div>`;
  placePop(el,x);
 }
 const translateCache=new Map(Object.entries(
  JSON.parse(localStorage.getItem("wr-translate-cache")||"{}")));
 async function translateSentence(en,el,x){
- // Story sentences have no pre-written translation; the proxy
- // translates on demand and both sides cache it.
+ // Story sentences have no pre-written translation; the proxy helps on
+ // demand (Chinese translation, or a simple-English paraphrase in
+ // English-only mode) and both sides cache it per language.
  if(!en)return;
- const seq=++popSeq;
- if(translateCache.has(en))return showTranslationPop(translateCache.get(en),el,x);
+ const mode=glossLang(),seq=++popSeq;
+ const cacheKey=mode+"\n"+en;
+ // Entries cached before the language choice existed are Chinese.
+ const cached=translateCache.get(cacheKey)
+  ||(mode==="zh"?translateCache.get(en):null);
+ if(cached)return showTranslationPop(cached,el,x);
+ const title=mode==="en"?"In simple English":"整句翻译";
  const pop=$("pop");pop.classList.add("wide");
- pop.innerHTML=`<div class="pop-title">整句翻译</div>`+
-  `<div class="pop-loading">Translating this sentence…</div>`;
+ pop.innerHTML=`<div class="pop-title">${title}</div>`+
+  `<div class="pop-loading">${mode==="en"?"Restating this sentence…":"Translating this sentence…"}</div>`;
  placePop(el,x);
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
   const r=await fetch("/word-rebirth/api/translate",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
-   body:JSON.stringify({sentence:en})});
+   body:JSON.stringify({sentence:en,lang:mode})});
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
-  if(!r.ok||!data.zh)throw new Error(data.error||("HTTP "+r.status));
-  translateCache.set(en,data.zh);
+  const text=data[mode];
+  if(!r.ok||!text)throw new Error(data.error||("HTTP "+r.status));
+  translateCache.set(cacheKey,text);
   try{localStorage.setItem("wr-translate-cache",
    JSON.stringify(Object.fromEntries(translateCache)));}catch(e){}
-  if(seq===popSeq&&pop.style.display!=="none")showTranslationPop(data.zh,el,x);
+  if(seq===popSeq&&pop.style.display!=="none")showTranslationPop(text,el,x);
  }catch(e){
   if(seq===popSeq&&pop.style.display!=="none"){
-   pop.innerHTML=`<div class="pop-title">整句翻译</div>`+
-    `<div class="pop-loading">Couldn't translate just now. Long-press again to retry.</div>`;
+   pop.innerHTML=`<div class="pop-title">${title}</div>`+
+    `<div class="pop-loading">Couldn't load that just now. Long-press again to retry.</div>`;
    placePop(el,x);}}
 }
 document.addEventListener("click",e=>{
@@ -665,13 +738,13 @@ function renderBank(){
  const learning=learningWords(),graduated=bank.filter(b=>b.graduated);
  $("count").textContent=`(${learning.length})`;renderHome();
  $("bank").innerHTML=learning.slice().sort(compareWords).map(b=>
-  `<li><b>${esc(b.word)}</b> <span class="zh">${esc(b.zh)}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
+  `<li><b>${esc(b.word)}</b> <span class="zh">${esc(glossLang()==="en"?(b.sense||""):b.zh)}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
    <span class="progress" title="Correct in a row">${"●".repeat(b.streak||0)}${"○".repeat(3-(b.streak||0))} ${b.streak||0}/3</span>
    <button class="ghost know" onclick="know('${esc(b.word)}')">I know this now</button></li>`).join("")
   ||'<li class="empty">Nothing learning right now — read a passage and tap words to add some.</li>';
  $("gradWrap").style.display=graduated.length?"block":"none";
  $("graduated").innerHTML=graduated.map(b=>
-  `<li><b>${esc(b.word)}</b> <span class="zh">${esc(b.zh)}</span> <span class="tag grad">🎓 graduated</span>
+  `<li><b>${esc(b.word)}</b> <span class="zh">${esc(glossLang()==="en"?(b.sense||""):b.zh)}</span> <span class="tag grad">🎓 graduated</span>
    <button class="ghost restore" onclick="restoreWord('${esc(b.word)}')">Restore</button></li>`).join("");}
 window.know=w=>{const b=bank.find(x=>x.word===w);if(!b||b.graduated)return;
  b.known=(b.known||0)+1;graduate(b);
@@ -846,5 +919,11 @@ document.addEventListener("selectionchange",()=>{
  if(sel&&!sel.isCollapsed&&sel.anchorNode&&
     ($("passageCard").contains(sel.anchorNode)||
      $("story").contains(sel.anchorNode)))sel.removeAllRanges();});
+$("langZh").onclick=()=>setLang("zh");
+$("langEn").onclick=()=>setLang("en");
+$("chooseZh").onclick=()=>setLang("zh");
+$("chooseEn").onclick=()=>setLang("en");
+applyLang();
 setPassage(passageIdx);save(); // persist normalised bank fields
+if(!lang)$("langOverlay").classList.add("open"); // first open: choose
 </script></body></html>
