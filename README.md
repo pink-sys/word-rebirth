@@ -3,32 +3,67 @@
 Words come back in stories.
 
 Tap a word while reading; it returns in a new AI story, sense locked,
-quality gate visible, every priority explained. Built for ForgeHacks
-December 2026 (AI + Education).
+quality gate visible, every priority explained.
+Built for ForgeHacks December 2026 (AI + Education).
+
+**Try it:** https://yuesu-relay.duckdns.org/word-rebirth/
 
 ## The loop
-1. **Read** a short passage. Tap any target word — it is saved with the
-   exact sense it had in that sentence (charge = a fee, not electricity).
-2. **Long-press** a sentence for its translation when every word is known
-   but the sentence still won't parse.
-3. **Generate**: saved words return in a new scene. A visible quality
-   gate checks each word appears at least twice, in the locked sense,
-   in mostly B1–B2 vocabulary — and retries once, naming what failed.
-4. **Answer** three questions. Missed words jump the queue and return
-   first in a different scene; words you know sink, stretch their
-   interval, and graduate after three good rounds. Only misses hurry back.
 
-No account. Everything lives in your browser's localStorage.
+1. **Read** a B2 passage (three included) in the Read view. Tap **any**
+   word to see what it means *in this sentence*. Target words save
+   automatically with that sense locked (charge = a fee, not electricity,
+   not an accusation); any other word joins the word bank only if you
+   tap "Add".
+2. **Long-press** a sentence for a full-sentence translation — or, in
+   English-only mode, a simple-English paraphrase — for the moments when
+   every word is familiar but the sentence still won't parse.
+3. **Generate**: saved words return inside a brand-new story. Scenes come
+   from a pool of 22 settings, avoiding your recent stories; at most six
+   words per story, missed words first. A visible quality gate checks
+   every target word appears at least twice in the story body (quiz
+   questions don't count) and shows each word's count and locked sense.
+   If the gate still fails after retries, the app says so instead of
+   hiding it.
+4. **Answer** comprehension questions. A missed word is marked and jumps
+   the queue — it returns first in the next story, in yet another scene.
+   Three correct answers in a row, or "I know this now", and the word
+   graduates out of the pool, progress (●●○ 2/3) visible the whole way.
+
+Plus: hear any word, sentence, or the full text read aloud; keep your
+last 20 generated stories to re-read; export the word bank as CSV or
+Anki cards; definitions in Chinese or English-only, chosen on first
+open and switchable anytime.
+
+No account. Your word bank, progress, and story history live in your
+browser's localStorage. Story generation, in-context definitions,
+sentence translation, and pronunciation go through a small server proxy,
+so no API key ever reaches the page or this repo.
+
+Tap-to-save readers and AI-generated stories both exist already. This
+project is the loop between them, with three things made explicit: the
+sense is locked to the sentence where you met the word, the quality
+gate is visible instead of a black box, and every priority change is
+explained ("missed → comes back first") rather than hidden in a
+scheduler.
+
+## How it works
+
+- `index.html` — the whole app: vanilla HTML/CSS/JS, no framework,
+  three views (Home / Read / Words).
+- `server/proxy.py` — a small Python proxy. It calls the Unisound
+  u2-flash model (OpenAI-compatible) for stories, definitions, and
+  translations, and u2-tts for pronunciation (disk-cached), reading the
+  key from a server environment variable. The quality gate is enforced
+  server-side: occurrences are counted in the story body only, and the
+  proxy retries (up to three attempts) naming the missing words.
 
 ## Run it
-Open `index.html` — the day-1 skeleton runs the full loop with a mock
-story so the flow can be demoed before the API is wired.
 
-For real generation, run the proxy (key stays on the server, never in
-page JS or this repo):
+Open `index.html` in a browser. For live generation, run the proxy with
+your own key and serve the page next to it:
 
     UNISOUND_API_KEY=... python3 server/proxy.py
 
-then point the page's generate step at `POST /api/story`.
-`server/latency_test.py` measures direct-API latency with the short
-product prompt.
+The page expects the proxy at `/word-rebirth/api/*`
+(`story`, `define`, `translate`, `tts`).
