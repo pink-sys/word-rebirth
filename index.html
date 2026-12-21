@@ -100,6 +100,9 @@ h1 .zh{white-space:nowrap}
 #pop .pop-title{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent);
   text-transform:uppercase;margin-bottom:5px}
 #pop .pop-translation{font-size:15.5px;line-height:1.7;color:#374151}
+#pop .listen{margin-left:8px;vertical-align:2px;padding:5px 11px;font-size:12.5px}
+#pop .pop-listen-row{margin-top:10px}
+#bank li .listen,#graduated li .listen{padding:5px 10px;font-size:13px;line-height:1}
 
 /* word bank */
 #count{color:var(--muted);font:600 14px/1 system-ui,sans-serif}
@@ -591,7 +594,7 @@ function bindReading(root,useLocal){
  root.querySelectorAll(".sent").forEach(el=>{let t,fired=false;
   const start=e=>{const x=e.clientX;fired=false;t=setTimeout(()=>{fired=true;
    suppressClickUntil=Infinity;
-   if(el.dataset.zh&&glossLang()==="zh")showTranslationPop(el.dataset.zh,el,x);
+   if(el.dataset.zh&&glossLang()==="zh")showTranslationPop(el.dataset.zh,el,x,el.dataset.en);
    else translateSentence(el.dataset.en,el,x);},550);};
   const end=()=>{clearTimeout(t);if(fired)suppressClickUntil=Date.now()+700;};
   el.addEventListener("pointerdown",start);
@@ -624,18 +627,47 @@ function placePop(el,anchorX){
  pop.classList.toggle("above",above);
  pop.style.setProperty("--arrow-left",Math.max(18,Math.min(ax-left,pw-18))+"px");
 }
+// Pronunciation via the browser's built-in TTS (speechSynthesis):
+// no audio files, no network. Prefer a US then GB English voice,
+// slightly slow for learners. Hidden where TTS is unavailable
+// (some Android browsers ship no English voice pack — then the
+// button simply does not appear, or speaks with the default voice).
+const canSpeak="speechSynthesis" in window&&"SpeechSynthesisUtterance" in window;
+let enVoice=null;
+function pickVoice(){
+ if(!canSpeak)return;
+ const vs=speechSynthesis.getVoices();
+ enVoice=vs.find(v=>/^en[-_]US/i.test(v.lang))
+  ||vs.find(v=>/^en[-_]GB/i.test(v.lang))
+  ||vs.find(v=>/^en/i.test(v.lang))||null;}
+if(canSpeak){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function speak(text){
+ if(!canSpeak||!text)return;
+ try{
+  if(!enVoice)pickVoice(); // voices often load after first paint
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=(enVoice&&enVoice.lang)||"en-US";
+  if(enVoice)u.voice=enVoice;
+  u.rate=0.9;
+  speechSynthesis.speak(u);
+ }catch(e){}}
+const listenBtnHtml=label=>canSpeak
+ ?`<button id="popListen" class="ghost small listen" type="button">${label}</button>`:"";
+function bindPopListen(text){
+ const b=$("popListen");if(b)b.onclick=()=>speak(text);}
 function showPop(w,d,el,state,context){
  // state: "saved" (just auto-saved target), "already", or "add"
  // (non-target word: joins the bank only when the button is tapped).
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span><span class="pop-pos">${esc(d.pos||"")}</span></div>`+
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span><span class="pop-pos">${esc(d.pos||"")}</span>${listenBtnHtml("🔊 Listen")}</div>`+
   `<div class="pop-sense">${esc(d.sense)}</div>`+
   (glossLang()==="zh"&&d.zh?`<div class="pop-zh">${esc(d.zh)}</div>`:"")+
   (d.locked?`<div class="pop-locked">Sense locked: ${esc(d.locked)}</div>`:"")+
   (state==="add"
    ?`<div class="pop-add"><button id="popAdd">Add to word bank</button></div>`
    :`<div class="pop-saved">${state==="graduated"?"Graduated 🎓 — restore it in Words to learn it again":state==="already"?"Already in your word bank ✓":"Saved to your word bank ✓"}</div>`);
- placePop(el);
+ placePop(el);bindPopListen(w);
  const btn=$("popAdd");
  if(btn)btn.onclick=()=>{
   if(!bank.some(b=>b.word===w))
@@ -645,21 +677,22 @@ function showPop(w,d,el,state,context){
 }
 function showLoadingPop(w,el){
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span></div>`+
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml("🔊 Listen")}</div>`+
   `<div class="pop-loading">Looking it up in this sentence…</div>`;
- placePop(el);
+ placePop(el);bindPopListen(w);
 }
 function showDefineErrorPop(w,el){
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span></div>`+
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml("🔊 Listen")}</div>`+
   `<div class="pop-loading">Couldn't load the meaning just now. Tap the word again to retry.</div>`;
- placePop(el);
+ placePop(el);bindPopListen(w);
 }
-function showTranslationPop(text,el,x){
+function showTranslationPop(text,el,x,en){
  const pop=$("pop");pop.classList.add("wide");
  pop.innerHTML=`<div class="pop-title">${glossLang()==="en"?"In simple English":"整句翻译"}</div>`+
-  `<div class="pop-translation">${esc(text)}</div>`;
- placePop(el,x);
+  `<div class="pop-translation">${esc(text)}</div>`+
+  (en&&canSpeak?`<div class="pop-listen-row">${listenBtnHtml("🔊 Listen to sentence")}</div>`:"");
+ placePop(el,x);bindPopListen(en);
 }
 const translateCache=new Map(Object.entries(
  JSON.parse(localStorage.getItem("wr-translate-cache")||"{}")));
@@ -673,7 +706,7 @@ async function translateSentence(en,el,x){
  // Entries cached before the language choice existed are Chinese.
  const cached=translateCache.get(cacheKey)
   ||(mode==="zh"?translateCache.get(en):null);
- if(cached)return showTranslationPop(cached,el,x);
+ if(cached)return showTranslationPop(cached,el,x,en);
  const title=mode==="en"?"In simple English":"整句翻译";
  const pop=$("pop");pop.classList.add("wide");
  pop.innerHTML=`<div class="pop-title">${title}</div>`+
@@ -691,7 +724,7 @@ async function translateSentence(en,el,x){
   translateCache.set(cacheKey,text);
   try{localStorage.setItem("wr-translate-cache",
    JSON.stringify(Object.fromEntries(translateCache)));}catch(e){}
-  if(seq===popSeq&&pop.style.display!=="none")showTranslationPop(text,el,x);
+  if(seq===popSeq&&pop.style.display!=="none")showTranslationPop(text,el,x,en);
  }catch(e){
   if(seq===popSeq&&pop.style.display!=="none"){
    pop.innerHTML=`<div class="pop-title">${title}</div>`+
@@ -741,14 +774,16 @@ function renderBank(){
  const learning=learningWords(),graduated=bank.filter(b=>b.graduated);
  $("count").textContent=`(${learning.length})`;renderHome();
  $("bank").innerHTML=learning.slice().sort(compareWords).map(b=>
-  `<li><b>${esc(b.word)}</b> <span class="zh">${esc(glossLang()==="en"?(b.sense||""):b.zh)}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
+  `<li><b>${esc(b.word)}</b>${canSpeak?`<button class="ghost small listen" data-w="${esc(b.word)}" aria-label="Listen to ${esc(b.word)}">🔊</button>`:""} <span class="zh">${esc(glossLang()==="en"?(b.sense||""):b.zh)}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
    <span class="progress" title="Correct in a row">${"●".repeat(b.streak||0)}${"○".repeat(3-(b.streak||0))} ${b.streak||0}/3</span>
    <button class="ghost know" onclick="know('${esc(b.word)}')">I know this now</button></li>`).join("")
   ||'<li class="empty">Nothing learning right now — read a passage and tap words to add some.</li>';
  $("gradWrap").style.display=graduated.length?"block":"none";
  $("graduated").innerHTML=graduated.map(b=>
-  `<li><b>${esc(b.word)}</b> <span class="zh">${esc(glossLang()==="en"?(b.sense||""):b.zh)}</span> <span class="tag grad">🎓 graduated</span>
-   <button class="ghost restore" onclick="restoreWord('${esc(b.word)}')">Restore</button></li>`).join("");}
+  `<li><b>${esc(b.word)}</b>${canSpeak?`<button class="ghost small listen" data-w="${esc(b.word)}" aria-label="Listen to ${esc(b.word)}">🔊</button>`:""} <span class="zh">${esc(glossLang()==="en"?(b.sense||""):b.zh)}</span> <span class="tag grad">🎓 graduated</span>
+   <button class="ghost restore" onclick="restoreWord('${esc(b.word)}')">Restore</button></li>`).join("");
+ document.querySelectorAll("#bank .listen,#graduated .listen")
+  .forEach(b=>b.onclick=()=>speak(b.dataset.w));}
 window.know=w=>{const b=bank.find(x=>x.word===w);if(!b||b.graduated)return;
  b.known=(b.known||0)+1;graduate(b);
  show(`🎓 "${w}" graduated — it leaves the story rotation. Restore it in Words any time.`);save();};
