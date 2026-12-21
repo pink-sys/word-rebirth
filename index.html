@@ -52,9 +52,10 @@ h1 .zh{white-space:nowrap}
   font-family:system-ui,sans-serif}
 
 /* passage */
-#passage{font-size:19px;line-height:1.95;margin:0 0 8px;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#passage .sent,#passage .word{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#passage{font-size:19px;line-height:1.95;margin:0 0 8px}
+#passage,#passage *,#passageCard h2,#passageCard .hint{
+  -webkit-user-select:none!important;user-select:none!important;
+  -webkit-touch-callout:none!important}
 .sent{border-radius:6px;transition:background .3s ease}
 .sent:hover{background:#f1f6f3}
 .word{cursor:pointer;border-bottom:1.5px dotted #9aa8b5;transition:background .25s,color .25s;
@@ -145,7 +146,7 @@ button.small{padding:7px 12px;font-size:12.5px}
   </div>
 </header>
 
-<div class="card"><h2><span class="num">1</span>Today's passage</h2><p id="passage"></p>
+<div class="card" id="passageCard"><h2><span class="num">1</span>Today's passage</h2><p id="passage"></p>
 <p class="hint">Tap a word to save it with its sense in this sentence. Long-press a sentence for its translation.</p>
 <div id="sheet"></div></div>
 
@@ -279,6 +280,11 @@ $("gen").onclick=async()=>{
 window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w);
  if(b&&!ok){b.wrong++;b.priority=9;show(`Not quite. "${w}" is now first in line — it will return in a different scene.`);}
  else show("Correct. Words you know sink down the list; only missed words jump the queue.");save();};
-$("passage").addEventListener("contextmenu",e=>e.preventDefault());
+["contextmenu","selectstart"].forEach(ev=>
+ $("passageCard").addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener("selectionchange",()=>{
+ const sel=getSelection();
+ if(sel&&!sel.isCollapsed&&sel.anchorNode&&
+    $("passageCard").contains(sel.anchorNode))sel.removeAllRanges();});
 renderPassage();renderBank();
 </script></body></html>
