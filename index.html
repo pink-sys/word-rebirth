@@ -88,6 +88,12 @@ h1 .zh{white-space:nowrap}
   background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);
   transform:translateX(-50%) rotate(45deg)}
 #pop.above::before{top:auto;bottom:-7px;transform:translateX(-50%) rotate(225deg)}
+/* Inner scroller: long cards (sentence structure) scroll inside the
+   popover instead of running off screen; wrapping keeps the arrow
+   (::before) outside the clipped area. */
+#pop .pop-scroll{max-height:calc(60vh - 26px);max-height:calc(60dvh - 26px);
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y}
 #pop .pop-word{font-family:Georgia,"Times New Roman","Noto Serif SC",serif;font-size:20px;font-weight:700}
 #pop .pop-pos{color:var(--accent);font-size:13px;font-weight:600;margin-left:6px}
 #pop .pop-sense{margin-top:2px;font-size:14.5px}
@@ -631,13 +637,24 @@ function show(t){const el=$("sheet");el.style.display="block";el.textContent=t;
 $("sheet").onclick=()=>$("sheet").style.display="none";
 function hidePop(){$("pop").style.display="none";$("pop").setAttribute("aria-hidden","true");}
 function placePop(el,anchorX){
- const pop=$("pop");
+ const pop=$("pop"),wasHidden=pop.style.display!=="block";
+ // Wrap fresh content in the inner scroller (see .pop-scroll).
+ if(!pop.firstElementChild||!pop.firstElementChild.classList.contains("pop-scroll")){
+  const box=document.createElement("div");box.className="pop-scroll";
+  while(pop.firstChild)box.appendChild(pop.firstChild);
+  pop.appendChild(box);}
  pop.style.display="block";pop.setAttribute("aria-hidden","false");
+ if(wasHidden)pop.firstElementChild.scrollTop=0;
  const r=el.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight,margin=10;
  const ax=anchorX==null?r.left+r.width/2:anchorX;
  const left=Math.max(margin,Math.min(ax-pw/2,window.innerWidth-pw-margin));
  let top=r.bottom+10,above=false;
- if(top+ph>window.innerHeight-margin&&r.top-ph-10>=margin){top=r.top-ph-10;above=true;}
+ if(top+ph>window.innerHeight-margin){
+  if(r.top-ph-10>=margin){top=r.top-ph-10;above=true;}
+  // Neither side fits the whole card: keep it fully on screen and let
+  // its own scrollbar show the rest, instead of sliding under the
+  // bottom navigation / browser toolbar.
+  else top=Math.max(margin,window.innerHeight-ph-margin);}
  pop.style.left=left+"px";pop.style.top=top+"px";
  pop.classList.toggle("above",above);
  pop.style.setProperty("--arrow-left",Math.max(18,Math.min(ax-left,pw-18))+"px");
@@ -891,7 +908,12 @@ document.addEventListener("click",e=>{
  if(Date.now()<suppressClickUntil)return;
  if(!$("pop").contains(e.target))hidePop();});
 $("pop").addEventListener("click",e=>e.stopPropagation());
-window.addEventListener("scroll",hidePop,{passive:true});
+// Scrolling inside the card (long sentence-structure breakdowns) must
+// not close it; only scrolling the page behind it does.
+$("pop").addEventListener("touchmove",e=>e.stopPropagation(),{passive:true});
+window.addEventListener("scroll",e=>{
+ if(e.target instanceof Node&&$("pop").contains(e.target))return;
+ hidePop();},{passive:true});
 window.addEventListener("resize",hidePop);
 async function tapWord(w,sentence,el,useLocal){
  const entry=bank.find(b=>b.word===w);
