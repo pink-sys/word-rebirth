@@ -194,6 +194,19 @@ button.small{padding:7px 12px;font-size:12.5px}
   font:600 13px/1.4 system-ui,sans-serif;margin-top:2px}
 .continue-card .today-title{font-size:20px}
 
+/* story history on Home */
+#historyCard h2{margin-bottom:6px}
+#historyList{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+#historyList li{display:flex;align-items:stretch;gap:8px}
+#historyList .history-open{flex:1;text-align:left;background:#faf7f0;color:var(--ink);
+  border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:none}
+#historyList .history-open:hover{background:#fff;box-shadow:none}
+#historyList .history-title{display:block;font-family:Georgia,"Times New Roman","Noto Serif SC",serif;
+  font-size:16.5px;font-weight:700;line-height:1.35}
+#historyList .history-meta{display:block;color:var(--muted);margin-top:2px;
+  font:600 12.5px/1.5 system-ui,sans-serif}
+#historyList .history-del{align-self:center;padding:7px 12px;font-size:12.5px}
+
 /* quality gate, collapsed to one line */
 #gateWrap{margin:18px 0 4px}
 #gateToggle{width:100%;text-align:left;background:#f4f7f5;color:var(--good);
@@ -235,6 +248,12 @@ button.small{padding:7px 12px;font-size:12.5px}
 <div class="stat-row">
   <button class="stat-card" id="statBank"><span class="stat-num" id="homeBankCount">0</span><span class="stat-label">Word bank</span></button>
   <button class="stat-card" id="statMissed"><span class="stat-num missed" id="homeMissedCount">0</span><span class="stat-label">Missed — back first</span></button>
+</div>
+
+<div class="card" id="historyCard" style="display:none">
+  <h2>History</h2>
+  <p class="hint" style="margin:0 0 12px">Your recent generated stories — tap one to read it again. The latest 20 are kept on this device.</p>
+  <ul id="historyList"></ul>
 </div>
 </section>
 
@@ -410,7 +429,20 @@ function cacheDefine(w,d){defineCache.set(w,d);
   JSON.stringify(Object.fromEntries(defineCache)));}catch(e){}}
 let popSeq=0; // ignore stale define replies after another tap
 const $=id=>document.getElementById(id);
-let hasStory=false,storyTitle="";
+// Generated-story history: newest first, latest 20, on this device only.
+// The newest entry is the current story, so Continue survives a reload;
+// opening any history entry simply makes it the current story.
+let history=[];
+try{history=JSON.parse(localStorage.getItem("wr-history")||"[]");
+ if(!Array.isArray(history))history=[];}catch(e){history=[];}
+history=history.filter(h=>h&&h.text).slice(0,20);
+let currentEntry=history[0]||null,renderedStoryId=null;
+let hasStory=!!currentEntry,storyTitle=currentEntry?(currentEntry.title||""):"";
+function persistHistory(){
+ try{localStorage.setItem("wr-history",JSON.stringify(history));}
+ catch(e){ // quota: drop the oldest half and retry once
+  history=history.slice(0,Math.ceil(history.length/2));
+  try{localStorage.setItem("wr-history",JSON.stringify(history));}catch(e2){}}}
 function showView(name){
  hidePop();
  document.querySelectorAll(".view").forEach(v=>
@@ -432,6 +464,31 @@ function renderHome(){
  $("homeMissedCount").textContent=learningWords().filter(b=>b.wrong).length;
  $("continueCard").style.display=hasStory?"block":"none";
  if(hasStory)$("continueTitle").textContent=storyTitle||"Your words, reborn";
+ renderHistory();
+}
+function renderHistory(){
+ $("historyCard").style.display=history.length?"block":"none";
+ $("historyList").innerHTML=history.map(h=>{
+  const d=new Date(h.date);
+  const when=isNaN(d)?"":d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})
+   +" · "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+  const n=(h.words||Object.keys(h.counts||{})).length;
+  return `<li><button class="history-open" data-open="${esc(h.id)}">
+   <span class="history-title">${esc(h.title||"Your words, reborn")}</span>
+   <span class="history-meta">${esc(when)} · ${n} target word${n===1?"":"s"} · quality gate ${h.gatePassed?"✓ passed":"✗ not fully passed"}</span></button>
+   <button class="ghost history-del" data-del="${esc(h.id)}" aria-label="Delete this story from history">Delete</button></li>`;}).join("");
+ $("historyList").querySelectorAll("[data-open]").forEach(b=>
+  b.onclick=()=>openHistory(b.dataset.open));
+ $("historyList").querySelectorAll("[data-del]").forEach(b=>
+  b.onclick=()=>{history=history.filter(h=>h.id!==b.dataset.del);
+   persistHistory();renderHome();show("Removed from history.");});
+}
+function openHistory(id){
+ const entry=history.find(h=>h.id===id);if(!entry)return;
+ currentEntry=entry;renderedStoryId=entry.id; // opening history = current story
+ renderStory(entry.text,entry.counts||{},!!entry.gatePassed,entry.note||"",
+  JSON.parse(JSON.stringify(entry.questions||[])));
+ if(!storyTitle){storyTitle=entry.title||"";renderHome();}
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){localStorage.setItem("wr-bank",JSON.stringify(bank));renderBank();}
@@ -700,6 +757,7 @@ function renderQuiz(questions){
    "That's fine — generate another story and the words will come back in a new scene.":
    "Not quite — the missed word will return first in the next story.";});}
 function mockStory(){
+ currentEntry=null;renderedStoryId="mock";
  const counts={};Object.keys(DICT).forEach(w=>counts[w]=(MOCK.match(new RegExp("\\b"+w+"\\b","gi"))||[]).length);
  renderStory(MOCK,counts,true,"Demo story (offline fallback) · New scene: bakery, not the print shop",
   [{question:"Why did Maya add the charge?",
@@ -722,13 +780,20 @@ async function generateStory(){
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
-  renderStory(data.story,data.counts||{},!!data.gate_passed,
-   data.seconds?`Generated in ${data.seconds}s${data.attempts>1?` (${data.attempts} attempts)`:""} · B2 vocabulary`:"",
-   data.questions);
+  const note=data.seconds?`Generated in ${data.seconds}s${data.attempts>1?` (${data.attempts} attempts)`:""} · B2 vocabulary`:"";
+  renderStory(data.story,data.counts||{},!!data.gate_passed,note,data.questions);
+  const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+   title:storyTitle||"Your words, reborn",date:new Date().toISOString(),
+   words:Object.keys(data.counts||{}).length?Object.keys(data.counts):pool.map(b=>b.word),
+   text:data.story,counts:data.counts||{},gatePassed:!!data.gate_passed,note,
+   questions:JSON.parse(JSON.stringify(data.questions||[]))};
+  currentEntry=entry;renderedStoryId=entry.id;
+  history=[entry,...history].slice(0,20);persistHistory();renderHome();
  }catch(e){
   show("Story generation isn't available right now ("+e.message+"). Please try again in a moment.");
   $("story").innerHTML=`<button class="ghost" onclick="mockStory()">Read a demo story instead</button>`;
   $("gate").innerHTML="";$("gateWrap").style.display="none";$("quiz").innerHTML="";
+  renderedStoryId=null;hasStory=!!currentEntry;renderHome();
   setReadMode("story");showView("read");
  }finally{btns.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}}
 document.querySelectorAll(".gen-btn").forEach(b=>b.onclick=generateStory);
@@ -737,7 +802,9 @@ $("reviewBtn").onclick=()=>showView("words");
 document.querySelectorAll("#bottomNav button").forEach(b=>
  b.onclick=()=>showView(b.dataset.view));
 $("startBtn").onclick=()=>{setReadMode("passage");showView("read");};
-$("continueBtn").onclick=()=>{setReadMode("story");showView("read");};
+$("continueBtn").onclick=()=>{
+ if(currentEntry&&renderedStoryId!==currentEntry.id)return openHistory(currentEntry.id);
+ setReadMode("story");showView("read");};
 $("statBank").onclick=()=>showView("words");
 $("statMissed").onclick=()=>showView("words");
 $("gateToggle").onclick=()=>{
