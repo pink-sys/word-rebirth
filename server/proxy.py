@@ -40,7 +40,8 @@ def counts(text, words):
 
 class H(BaseHTTPRequestHandler):
     def do_POST(self):
-        if self.path != "/api/story" or not KEY:
+        # /story is what remains after Caddy handle_path /word-rebirth/api/*
+        if self.path not in ("/api/story", "/story") or not KEY:
             return self._send(404, {"error": "not found or key not configured"})
         words = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["words"]
         text, secs = call_model(words)

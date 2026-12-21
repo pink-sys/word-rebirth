@@ -233,21 +233,49 @@ function renderBank(){$("count").textContent=`(${bank.length})`;
 window.know=w=>{const b=bank.find(x=>x.word===w);b.known++;b.priority=Math.max(0,b.priority-1);
  show(b.known>=3?`"${w}" graduated — three good rounds, it leaves the rotation.`:`"${w}" deprioritised: longer interval before it returns.`);save();};
 $("next").onclick=()=>show("Next passage would load here with fresh target words. (Day-1 skeleton: one passage.)");
-// Day-1 mock story: proves the loop + quality gate before the API proxy is wired.
-// Replace generate() with a fetch to /api/story (see server/proxy.py) — never put a key in this file.
+// Story generation goes through the server proxy (/word-rebirth/api/story);
+// the API key lives only on the server, never in this file.
 const MOCK=`Maya ran a tiny bakery near the station. When flour prices rose, she added a small charge for paper bags, and the charge surprised nobody. Some regulars were reluctant to bring their own bags, and one old man was reluctant to change any habit at all. So Maya decided to allocate the bag money to a free-bread shelf, and to allocate Saturday mornings to teaching kids to bake. Change, she knew, was inevitable; rent rises were inevitable too. Then she noticed a subtle shift: people lingered longer, and the subtle smell of warm bread did the advertising for her.`;
-$("gen").onclick=()=>{
- const words=bank.map(b=>b.word); if(!words.length)return show("Save a word first.");
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function renderStory(text,counts,gatePassed,note){
  $("storyCard").style.display="block";
- $("story").innerHTML=MOCK.replace(new RegExp("\\b("+Object.keys(DICT).join("|")+")\\b","gi"),"<mark>$1</mark>");
- $("gate").innerHTML=Object.keys(DICT).map(w=>{const n=(MOCK.match(new RegExp("\\b"+w+"\\b","gi"))||[]).length;
-  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2), sense: ${DICT[w].sense}</li>`;}).join("")
-  +`<li class="ok">✓ New scene (bakery, not the print shop) · B2 vocabulary</li>`;
+ const words=Object.keys(counts);
+ let html=esc(text);
+ if(words.length)html=html.replace(new RegExp("\\b("+words.join("|")+")\\b","gi"),"<mark>$1</mark>");
+ $("story").innerHTML=html.replace(/\n/g,"<br>");
+ $("gate").innerHTML=words.map(w=>{const n=counts[w]||0;
+  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2)${DICT[w]?`, sense: ${DICT[w].sense}`:""}</li>`;}).join("")
+  +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ Quality gate passed":"✗ Quality gate not fully passed — shown honestly, try generating again"}</li>`
+  +(note?`<li>${esc(note)}</li>`:"");
  $("quiz").innerHTML=`<p>Why did Maya add the charge?</p>`+
   ["To punish customers","Because flour cost more","To close the shop"].map((o,i)=>
   `<button class="ghost" onclick="answer(${i===1},'subtle')">${o}</button>`).join(" ")+
   `<p class="hint">Demo wiring: a wrong answer flags <b>subtle</b> to return first in the next story.</p>`;
- if($("storyCard").scrollIntoView)setTimeout(()=>$("storyCard").scrollIntoView({behavior:"smooth",block:"start"}),60);};
+ if($("storyCard").scrollIntoView)setTimeout(()=>$("storyCard").scrollIntoView({behavior:"smooth",block:"start"}),60);}
+function mockStory(){
+ const counts={};Object.keys(DICT).forEach(w=>counts[w]=(MOCK.match(new RegExp("\\b"+w+"\\b","gi"))||[]).length);
+ renderStory(MOCK,counts,true,"Demo story (offline fallback) · New scene: bakery, not the print shop");}
+window.mockStory=mockStory;
+$("gen").onclick=async()=>{
+ if(!bank.length)return show("Save a word first.");
+ const btn=$("gen"),label=btn.textContent;
+ btn.disabled=true;btn.textContent="Generating…";
+ try{
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),150000);
+  const r=await fetch("/word-rebirth/api/story",{method:"POST",
+   headers:{"Content-Type":"application/json"},signal:ctl.signal,
+   body:JSON.stringify({words:bank.map(b=>({word:b.word,sense:b.sense}))})});
+  clearTimeout(timer);
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
+  renderStory(data.story,data.counts||{},!!data.gate_passed,
+   data.seconds?`Generated in ${data.seconds}s · B2 vocabulary`:"");
+ }catch(e){
+  show("Story generation isn't available right now ("+e.message+"). Please try again in a moment.");
+  $("storyCard").style.display="block";
+  $("story").innerHTML=`<button class="ghost" onclick="mockStory()">Read a demo story instead</button>`;
+  $("gate").innerHTML="";$("quiz").innerHTML="";
+ }finally{btn.disabled=false;btn.textContent=label;}};
 window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w);
  if(b&&!ok){b.wrong++;b.priority=9;show(`Not quite. "${w}" is now first in line — it will return in a different scene.`);}
  else show("Correct. Words you know sink down the list; only missed words jump the queue.");save();};
