@@ -58,9 +58,11 @@ h1 .zh{white-space:nowrap}
   -webkit-touch-callout:none!important}
 .sent{border-radius:6px;transition:background .3s ease}
 .sent:hover{background:#f1f6f3}
-.word{cursor:pointer;border-bottom:1.5px dotted #9aa8b5;transition:background .25s,color .25s;
-  padding:0 2px;border-radius:4px}
-.word:hover{background:#e6f2ec;border-bottom-color:var(--accent)}
+.word{cursor:pointer;transition:background .25s,color .25s;
+  padding:0 1px;border-radius:4px}
+.word.target{border-bottom:1.5px dotted #9aa8b5}
+.word:hover{background:#e6f2ec}
+.word.target:hover{border-bottom-color:var(--accent)}
 .word.saved{background:linear-gradient(transparent 58%,var(--gold) 58%);border-bottom-color:transparent;
   color:#3a2c00;font-weight:600}
 .word.saved:hover{background:var(--gold)}
@@ -89,6 +91,9 @@ h1 .zh{white-space:nowrap}
   padding:6px 9px;font-size:12.5px;font-weight:600}
 #pop .pop-saved{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);
   color:var(--muted);font-size:12.5px}
+#pop .pop-add{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+#pop .pop-add button{width:100%;padding:9px 14px;font-size:13.5px}
+#pop .pop-loading{color:var(--muted);font-size:14px;margin-top:2px}
 #pop.wide{max-width:min(340px,calc(100vw - 20px))}
 #pop .pop-title{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent);
   text-transform:uppercase;margin-bottom:5px}
@@ -153,7 +158,7 @@ button.small{padding:7px 12px;font-size:12.5px}
 </header>
 
 <div class="card" id="passageCard"><h2><span class="num">1</span>Today's passage</h2><p id="passage"></p>
-<p class="hint">Tap a word to save it with its sense in this sentence. Long-press a sentence for its translation.</p>
+<p class="hint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
 <div id="sheet"></div></div>
 
 <div class="card"><h2><span class="num">2</span>Word bank <span id="count"></span></h2><ul id="bank"></ul>
@@ -171,6 +176,61 @@ const DICT={
  allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出"},
  inevitable:{pos:"adj.",sense:"certain to happen",zh:"不可避免的"},
  subtle:{pos:"adj.",sense:"not obvious, delicate",zh:"微妙的、不易察觉的"}};
+// Built-in mini dictionary for the rest of the passage, so common words
+// answer instantly; anything missing goes to the server define API,
+// which reads the sense from the sentence. Senses here are the ones
+// these words carry in this passage.
+const LOCAL={
+ campus:{pos:"n.",sense:"the land and buildings of a school",zh:"校园"},
+ print:{pos:"v.",sense:"to put words or pictures on paper",zh:"打印"},
+ shop:{pos:"n.",sense:"a small store",zh:"小店"},
+ used:{pos:"v.",sense:"did something regularly in the past (used to)",zh:"过去常常"},
+ free:{pos:"adj.",sense:"costing nothing",zh:"免费的"},
+ students:{pos:"n.",sense:"people who study at a school",zh:"学生"},
+ last:{pos:"adj.",sense:"most recent",zh:"上一个的"},
+ month:{pos:"n.",sense:"one of the twelve parts of a year",zh:"月"},
+ introduced:{pos:"v.",sense:"brought in something new",zh:"引入、推出"},
+ small:{pos:"adj.",sense:"little in size or amount",zh:"小的"},
+ every:{pos:"det.",sense:"each one, without exception",zh:"每一"},
+ page:{pos:"n.",sense:"one side of a sheet of paper",zh:"页"},
+ many:{pos:"det.",sense:"a large number of",zh:"许多"},
+ pay:{pos:"v.",sense:"to give money for something",zh:"付费"},
+ first:{pos:"adv.",sense:"at the beginning",zh:"起初"},
+ library:{pos:"n.",sense:"a place where books are kept for reading",zh:"图书馆"},
+ decided:{pos:"v.",sense:"chose after thinking",zh:"决定"},
+ monthly:{pos:"adj.",sense:"happening every month",zh:"每月的"},
+ printing:{pos:"n.",sense:"the act of printing pages",zh:"打印"},
+ budget:{pos:"n.",sense:"money set aside for a purpose",zh:"预算"},
+ each:{pos:"det.",sense:"every one separately",zh:"每个"},
+ class:{pos:"n.",sense:"a group of students taught together",zh:"班级"},
+ change:{pos:"n.",sense:"the act of becoming different",zh:"变化"},
+ felt:{pos:"v.",sense:"seemed; gave a feeling",zh:"让人觉得"},
+ paper:{pos:"n.",sense:"material used for writing and printing",zh:"纸"},
+ ink:{pos:"n.",sense:"coloured liquid used for printing",zh:"墨"},
+ cost:{pos:"v.",sense:"to have a price",zh:"花费、价钱为"},
+ more:{pos:"adv.",sense:"a larger amount",zh:"更多"},
+ year:{pos:"n.",sense:"twelve months",zh:"年"},
+ old:{pos:"adj.",sense:"not new; used for a long time",zh:"旧的"},
+ machines:{pos:"n.",sense:"devices that do work",zh:"机器"},
+ broke:{pos:"v.",sense:"stopped working (break down)",zh:"出故障"},
+ down:{pos:"adv.",sense:"part of 'break down': stop working",zh:"（与 break 连用）故障"},
+ almost:{pos:"adv.",sense:"nearly, but not quite",zh:"几乎"},
+ week:{pos:"n.",sense:"seven days",zh:"周"},
+ still:{pos:"adv.",sense:"even so; up to now",zh:"仍然、不过"},
+ problem:{pos:"n.",sense:"a difficulty",zh:"问题"},
+ remained:{pos:"v.",sense:"stayed; continued to exist",zh:"仍然存在"},
+ only:{pos:"adv.",sense:"just; no more than",zh:"只"},
+ few:{pos:"det.",sense:"a small number of",zh:"几、少数"},
+ pages:{pos:"n.",sense:"sheets of paper in a document",zh:"页（复数）"},
+ ended:{pos:"v.",sense:"finished in a particular state (end up)",zh:"最终"},
+ same:{pos:"adj.",sense:"not different",zh:"相同的"},
+ those:{pos:"pron.",sense:"the people or things mentioned",zh:"那些（人）"},
+ hundreds:{pos:"n.",sense:"several hundred",zh:"几百"},
+ nobody:{pos:"pron.",sense:"no person",zh:"没有人"},
+ noticed:{pos:"v.",sense:"saw and became aware of",zh:"注意到"},
+ until:{pos:"conj.",sense:"up to the time when",zh:"直到"},
+ bills:{pos:"n.",sense:"papers asking for payment",zh:"账单"},
+ arrived:{pos:"v.",sense:"came; were delivered",zh:"到达、寄到"}};
 const SENTENCES=[
  {en:"The campus print shop used to be free for students, but last month it introduced a small charge for every page.",zh:"校园打印店以前对学生免费，但上个月开始每页收取一小笔费用。"},
  {en:"Many students were reluctant to pay at first, so the library decided to allocate a monthly printing budget to each class.",zh:"起初很多学生不愿意付费，于是图书馆决定给每个班级分配每月的打印预算。"},
@@ -179,12 +239,25 @@ const SENTENCES=[
  {en:"Students who printed only a few pages each month ended up paying the same as those who printed hundreds, and nobody had noticed until the first bills arrived.",zh:"每月只打印几页的学生，最后付的钱和打印几百页的一样多，直到第一批账单寄到，才有人注意到。"}];
 let bank=JSON.parse(localStorage.getItem("wr-bank")||"[]");
 let suppressClickUntil=0;
+// Definition cache: memory + localStorage, so a word is never looked
+// up twice. Keyed by word (the sense we keep is the one first met).
+const defineCache=new Map(Object.entries(
+ JSON.parse(localStorage.getItem("wr-define-cache")||"{}")));
+function cacheDefine(w,d){defineCache.set(w,d);
+ try{localStorage.setItem("wr-define-cache",
+  JSON.stringify(Object.fromEntries(defineCache)));}catch(e){}}
+let popSeq=0; // ignore stale define replies after another tap
 const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("wr-bank",JSON.stringify(bank));renderBank();}
 function renderPassage(){
+ // Every English word is tappable; punctuation and spaces stay as text.
+ // Target words keep their dotted underline and gold once saved.
  $("passage").innerHTML=SENTENCES.map((s,i)=>`<span class="sent" data-i="${i}">`+
-  s.en.split(/(\s+)/).map(tok=>{const w=tok.toLowerCase().replace(/[^a-z]/g,"");
-   return DICT[w]?`<span class="word ${bank.some(b=>b.word===w)?"saved":""}" data-w="${w}" data-s="${i}">${tok}</span>`:tok;}).join("")+"</span>").join(" ");
+  s.en.split(/([A-Za-z]+(?:['-][A-Za-z]+)*)/g).map(tok=>{
+   if(!/^[A-Za-z]/.test(tok))return tok;
+   const w=tok.toLowerCase().replace(/'s$/,"");
+   const cls="word"+(DICT[w]?" target":"")+(bank.some(b=>b.word===w)?" saved":"");
+   return `<span class="${cls}" data-w="${w}" data-s="${i}">${tok}</span>`;}).join("")+"</span>").join(" ");
  document.querySelectorAll(".word").forEach(el=>el.onclick=e=>{e.stopPropagation();
   if(Date.now()<suppressClickUntil)return;tapWord(el.dataset.w,+el.dataset.s,el);});
  document.querySelectorAll(".sent").forEach(el=>{let t,fired=false;
@@ -208,12 +281,34 @@ function placePop(el,anchorX){
  pop.classList.toggle("above",above);
  pop.style.setProperty("--arrow-left",Math.max(18,Math.min(ax-left,pw-18))+"px");
 }
-function showPop(w,d,el,already){
+function showPop(w,d,el,state,si){
+ // state: "saved" (just auto-saved target), "already", or "add"
+ // (non-target word: joins the bank only when the button is tapped).
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${w}</span><span class="pop-pos">${d.pos}</span></div>`+
-  `<div class="pop-sense">${d.sense}</div><div class="pop-zh">${d.zh}</div>`+
-  (d.locked?`<div class="pop-locked">Sense locked: ${d.locked}</div>`:"")+
-  `<div class="pop-saved">${already?"Already in your word bank ✓":"Saved to your word bank ✓"}</div>`;
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span><span class="pop-pos">${esc(d.pos||"")}</span></div>`+
+  `<div class="pop-sense">${esc(d.sense)}</div><div class="pop-zh">${esc(d.zh)}</div>`+
+  (d.locked?`<div class="pop-locked">Sense locked: ${esc(d.locked)}</div>`:"")+
+  (state==="add"
+   ?`<div class="pop-add"><button id="popAdd">Add to word bank</button></div>`
+   :`<div class="pop-saved">${state==="already"?"Already in your word bank ✓":"Saved to your word bank ✓"}</div>`);
+ placePop(el);
+ const btn=$("popAdd");
+ if(btn)btn.onclick=()=>{
+  if(!bank.some(b=>b.word===w))
+   bank.push({word:w,sense:d.sense,zh:d.zh,context:SENTENCES[si].en,priority:1,wrong:0,known:0});
+  save();renderPassage();
+  btn.parentElement.outerHTML=`<div class="pop-saved">Saved to your word bank ✓</div>`;};
+}
+function showLoadingPop(w,el){
+ const pop=$("pop");pop.classList.remove("wide");
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span></div>`+
+  `<div class="pop-loading">Looking it up in this sentence…</div>`;
+ placePop(el);
+}
+function showDefineErrorPop(w,el){
+ const pop=$("pop");pop.classList.remove("wide");
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span></div>`+
+  `<div class="pop-loading">Couldn't load the meaning just now. Tap the word again to retry.</div>`;
  placePop(el);
 }
 function showSentencePop(i,el,x){
@@ -228,11 +323,35 @@ document.addEventListener("click",e=>{
 $("pop").addEventListener("click",e=>e.stopPropagation());
 window.addEventListener("scroll",hidePop,{passive:true});
 window.addEventListener("resize",hidePop);
-function tapWord(w,si,el){const d=DICT[w];
+async function tapWord(w,si,el){
  const already=bank.some(b=>b.word===w);
- if(!already)bank.push({word:w,sense:d.sense,zh:d.zh,context:SENTENCES[si].en,priority:1,wrong:0,known:0});
- showPop(w,d,el,already);
- save();renderPassage();}
+ if(DICT[w]){ // target word: sense locked, saved automatically
+  const d=DICT[w];
+  if(!already)bank.push({word:w,sense:d.sense,zh:d.zh,context:SENTENCES[si].en,priority:1,wrong:0,known:0});
+  showPop(w,d,el,already?"already":"saved",si);
+  save();renderPassage();return;}
+ // Any other word: look it up, but save only via the Add button.
+ const seq=++popSeq;
+ let d=defineCache.get(w)||LOCAL[w]||null;
+ if(!d){
+  showLoadingPop(w,el);
+  try{
+   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
+   const r=await fetch("/word-rebirth/api/define",{method:"POST",
+    headers:{"Content-Type":"application/json"},signal:ctl.signal,
+    body:JSON.stringify({word:w,sentence:SENTENCES[si].en})});
+   clearTimeout(timer);
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok||!data.sense_en)throw new Error(data.error||("HTTP "+r.status));
+   d={pos:data.pos||"",sense:data.sense_en,zh:data.sense_zh||""};
+   cacheDefine(w,d);
+  }catch(e){
+   if(seq===popSeq&&$("pop").style.display!=="none")showDefineErrorPop(w,el);
+   return;}
+  if(seq!==popSeq)return; // a newer tap took over the popover
+ }
+ showPop(w,d,el,already?"already":"add",si);
+}
 function renderBank(){$("count").textContent=`(${bank.length})`;
  $("bank").innerHTML=bank.slice().sort((a,b)=>b.priority-a.priority).map(b=>
   `<li><b>${b.word}</b> <span class="zh">${b.zh}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
@@ -270,7 +389,8 @@ function renderStory(text,counts,gatePassed,note,questions){
  $("story").innerHTML=(title?`<span class="story-title">${mark(title)}</span>`:"")
   +paras.map(p=>`<p>${mark(p)}</p>`).join("");
  $("gate").innerHTML=words.map(w=>{const n=counts[w]||0;
-  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2)${DICT[w]?`, sense: ${DICT[w].sense}`:""}</li>`;}).join("")
+  const sense=(DICT[w]||bank.find(b=>b.word===w)||{}).sense;
+  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2)${sense?`, sense: ${esc(sense)}`:""}</li>`;}).join("")
   +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ Quality gate passed":"✗ Quality gate not fully passed after retries — shown honestly, try generating again"}</li>`
   +(note?`<li>${esc(note)}</li>`:"");
  renderQuiz(questions);

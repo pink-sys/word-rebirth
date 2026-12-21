@@ -13,9 +13,14 @@ question does not inflate the count). On failure, retry up to twice more
 + gate result so the page can show the panel honestly.
 Markdown the model emits (**bold**, # headings) is stripped server-side;
 the page strips again defensively.
+
+POST /api/define  {"word": "budget", "sentence": "...the sentence..."}
+-> {"word": "budget", "pos": "n.", "sense_en": "...", "sense_zh": "..."}
+The sense is the one the word carries in that sentence. (Caddy strips
+/word-rebirth/api, so /define and /story are accepted too.)
 """
 import json, os, re, time, urllib.request
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = os.environ.get("UNISOUND_API_KEY", "")
 BASE = os.environ.get("UNISOUND_BASE", "https://maas-api.unisound.com/v1")
@@ -42,15 +47,54 @@ def call_model(words, retry_note=""):
               "Word: <the one target word this question tests>\n"
               "- The questions must be about this story's characters and events."
               + retry_note)
+    return chat(prompt, timeout=120)
+
+def chat(prompt, timeout=60):
     req = urllib.request.Request(
         BASE + "/chat/completions",
         data=json.dumps({"model": MODEL,
                          "messages": [{"role": "user", "content": prompt}]}).encode(),
         headers={"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
     t0 = time.time()
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.load(r)
     return data["choices"][0]["message"]["content"], time.time() - t0
+
+# In-memory define cache: same word in the same sentence is never asked
+# twice while the service runs (the page caches in localStorage too).
+_define_cache = {}
+
+def define(word, sentence):
+    word = word.strip().lower()
+    sentence = " ".join(str(sentence or "").split())[:500]
+    if not re.fullmatch(r"[a-z][a-z'-]{0,40}", word):
+        raise ValueError("bad word")
+    key = (word, sentence)
+    if key in _define_cache:
+        return _define_cache[key]
+    prompt = ("You are the dictionary of an English vocabulary app for a "
+              "CEFR B2 learner whose first language is Chinese.\n"
+              f'In this sentence: "{sentence}"\n'
+              f'What does the word "{word}" mean here, in this exact '
+              "context (not its other senses)?\n"
+              "Reply with ONLY a JSON object, no markdown, in this shape:\n"
+              '{"pos": "n.", "sense_en": "a short simple-English meaning", '
+              '"sense_zh": "简短中文释义"}\n'
+              "pos is one of n. / v. / adj. / adv. / prep. / pron. / conj. / "
+              "det. / interj. Keep sense_en under 12 words.")
+    text, _ = chat(prompt, timeout=60)
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        raise ValueError("no JSON in model reply")
+    d = json.loads(m.group(0))
+    out = {"word": word,
+           "pos": str(d.get("pos", "")).strip()[:12],
+           "sense_en": strip_markdown(str(d.get("sense_en", "")))[:160],
+           "sense_zh": strip_markdown(str(d.get("sense_zh", "")))[:80]}
+    if not out["sense_en"] or not out["sense_zh"]:
+        raise ValueError("incomplete definition")
+    _define_cache[key] = out
+    return out
 
 def strip_markdown(text):
     text = re.sub(r"\*\*(.+?)\*\*", r"\1", text, flags=re.S)
@@ -148,15 +192,26 @@ def generate(words):
 
 class H(BaseHTTPRequestHandler):
     def do_POST(self):
-        # /story is what remains after Caddy handle_path /word-rebirth/api/*
-        if self.path not in ("/api/story", "/story") or not KEY:
+        # /story, /define are what remains after Caddy
+        # handle_path /word-rebirth/api/*
+        if self.path not in ("/api/story", "/story",
+                             "/api/define", "/define") or not KEY:
             return self._send(404, {"error": "not found or key not configured"})
         try:
-            words = json.loads(
-                self.rfile.read(int(self.headers["Content-Length"])))["words"]
-            self._send(200, generate(words))
+            body = json.loads(
+                self.rfile.read(int(self.headers["Content-Length"])))
+        except Exception:
+            return self._send(400, {"error": "bad request body"})
+        try:
+            if self.path.endswith("define"):
+                self._send(200, define(str(body.get("word", "")),
+                                       body.get("sentence", "")))
+            else:
+                self._send(200, generate(body["words"]))
+        except ValueError:
+            self._send(400, {"error": "bad word or unusable definition"})
         except Exception as e:  # upstream failure: honest error, no key leak
-            self._send(502, {"error": f"story generation failed: {type(e).__name__}"})
+            self._send(502, {"error": f"request failed: {type(e).__name__}"})
     def _send(self, code, obj):
         body = json.dumps(obj).encode()
         self.send_response(code)
@@ -166,4 +221,4 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
 if __name__ == "__main__":
-    HTTPServer(("127.0.0.1", 8031), H).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", 8031), H).serve_forever()
