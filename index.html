@@ -36,8 +36,9 @@ h1 .zh{white-space:nowrap}
 .loop{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0 4px}
 .step{background:rgba(255,253,248,.75);border:1px solid var(--line);border-radius:14px;
   padding:10px 12px;font:600 13px/1.35 system-ui,sans-serif;color:var(--ink)}
-.step span{display:block;font:500 11px/1 system-ui,sans-serif;letter-spacing:.08em;
+.step>span:first-child{display:block;font:500 11px/1 system-ui,sans-serif;letter-spacing:.08em;
   text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.step>span:last-child{display:block}
 @media(max-width:560px){.loop{grid-template-columns:repeat(2,1fr)}}
 
 /* cards */
