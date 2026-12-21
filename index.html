@@ -53,7 +53,7 @@ h1 .zh{white-space:nowrap}
 
 /* passage */
 #passage{font-size:19px;line-height:1.95;margin:0 0 8px}
-#passage,#passage *,#passageCard h2,#passageCard .hint{
+#passage,#passage *,#passageCard h2,#passageCard .hint,#story,#story *{
   -webkit-user-select:none!important;user-select:none!important;
   -webkit-touch-callout:none!important}
 .sent{border-radius:6px;transition:background .3s ease}
@@ -132,6 +132,12 @@ button.small{padding:7px 12px;font-size:12.5px}
 #story p:last-child{margin-bottom:0}
 #story mark{background:linear-gradient(transparent 55%,var(--gold) 55%);color:#3a2c00;
   font-weight:600;padding:0 2px}
+#story .word.target{background:linear-gradient(transparent 55%,var(--gold) 55%);
+  color:#3a2c00;font-weight:600;border-bottom:none;padding:0 2px}
+#story .word.target:hover{background:var(--gold)}
+#passageName{color:var(--muted);font:600 13px/1 system-ui,sans-serif}
+.next-actions{border-top:1px solid var(--line);padding-top:16px}
+.next-actions button{flex:1 1 160px}
 #gate{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;
   font-family:system-ui,sans-serif;font-size:14px}
 #gate li{padding:8px 12px;border-radius:10px;background:#f4f7f5;border:1px solid #dfe9e3}
@@ -157,20 +163,23 @@ button.small{padding:7px 12px;font-size:12.5px}
   </div>
 </header>
 
-<div class="card" id="passageCard"><h2><span class="num">1</span>Today's passage</h2><p id="passage"></p>
+<div class="card" id="passageCard"><h2><span class="num">1</span>Today's passage <span id="passageName"></span></h2><p id="passage"></p>
 <p class="hint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
 <div id="sheet"></div></div>
 
-<div class="card"><h2><span class="num">2</span>Word bank <span id="count"></span></h2><ul id="bank"></ul>
+<div class="card" id="bankCard"><h2><span class="num">2</span>Word bank <span id="count"></span></h2><ul id="bank"></ul>
 <div class="actions"><button id="gen">Generate a new story</button> <button class="ghost" id="next">I understand this — next passage</button></div></div>
 
 <div class="card" id="storyCard" style="display:none"><h2><span class="num">3</span>Your words, reborn</h2><div id="story"></div>
-<h3>Quality gate</h3><ul id="gate"></ul><h3>Check yourself</h3><div id="quiz"></div></div>
+<p class="hint">Tap any word in the story to see what it means here; long-press a sentence for its translation.</p>
+<h3>Quality gate</h3><ul id="gate"></ul><h3>Check yourself</h3><div id="quiz"></div>
+<h3>Keep going</h3>
+<div class="actions next-actions"><button id="againBtn">Generate another story</button> <button class="ghost" id="nextPassageBtn">Read next passage</button> <button class="ghost" id="reviewBtn">Review word bank</button></div></div>
 </div>
 <div id="pop" role="dialog" aria-hidden="true"></div>
 
 <script>
-const DICT={
+const DICT1={
  charge:{pos:"n.",sense:"a fee or price",zh:"收费、费用",locked:"NOT electricity, NOT an accusation"},
  reluctant:{pos:"adj.",sense:"unwilling",zh:"不情愿的"},
  allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出"},
@@ -180,7 +189,7 @@ const DICT={
 // answer instantly; anything missing goes to the server define API,
 // which reads the sense from the sentence. Senses here are the ones
 // these words carry in this passage.
-const LOCAL={
+const LOCAL1={
  campus:{pos:"n.",sense:"the land and buildings of a school",zh:"校园"},
  print:{pos:"v.",sense:"to put words or pictures on paper",zh:"打印"},
  shop:{pos:"n.",sense:"a small store",zh:"小店"},
@@ -231,12 +240,67 @@ const LOCAL={
  until:{pos:"conj.",sense:"up to the time when",zh:"直到"},
  bills:{pos:"n.",sense:"papers asking for payment",zh:"账单"},
  arrived:{pos:"v.",sense:"came; were delivered",zh:"到达、寄到"}};
-const SENTENCES=[
+const SENTENCES1=[
  {en:"The campus print shop used to be free for students, but last month it introduced a small charge for every page.",zh:"校园打印店以前对学生免费，但上个月开始每页收取一小笔费用。"},
  {en:"Many students were reluctant to pay at first, so the library decided to allocate a monthly printing budget to each class.",zh:"起初很多学生不愿意付费，于是图书馆决定给每个班级分配每月的打印预算。"},
  {en:"The change felt inevitable: paper and ink cost more every year, and the old machines broke down almost every week.",zh:"这一变化似乎不可避免：纸和墨每年都更贵，老机器几乎每周都出故障。"},
  {en:"Still, a subtle problem remained.",zh:"不过，一个不易察觉的问题仍然存在。"},
  {en:"Students who printed only a few pages each month ended up paying the same as those who printed hundreds, and nobody had noticed until the first bills arrived.",zh:"每月只打印几页的学生，最后付的钱和打印几百页的一样多，直到第一批账单寄到，才有人注意到。"}];
+
+const PASSAGES=[
+ {name:"The campus print shop",dict:DICT1,local:LOCAL1,sentences:SENTENCES1},
+ {name:"At the city library",
+  dict:{
+   reserve:{pos:"v.",sense:"to book something in advance",zh:"预订、预约",locked:"book in advance, NOT keep in general"},
+   overdue:{pos:"adj.",sense:"not returned by the expected date",zh:"逾期未还的"},
+   renew:{pos:"v.",sense:"to extend the borrowing period",zh:"续借",locked:"extend the loan, NOT make new again"},
+   catalog:{pos:"n.",sense:"an organised list of items in a collection",zh:"目录、检索目录"},
+   fragile:{pos:"adj.",sense:"easily broken or damaged",zh:"易碎的、脆弱的"}},
+  local:{
+   librarian:{pos:"n.",sense:"a person who works in a library",zh:"图书管理员"},
+   novels:{pos:"n.",sense:"long stories in book form",zh:"小说"},
+   borrow:{pos:"v.",sense:"to take and use for a time, then return",zh:"借"},
+   exhibitions:{pos:"n.",sense:"public displays of objects",zh:"展览"}},
+  sentences:[
+   {en:"On Monday morning, Lin went to the city library to reserve a seat near the window, because the reading room filled up before nine.",zh:"周一上午，林去市图书馆预订靠窗的座位，因为阅览室九点前就坐满了。"},
+   {en:"At the desk, the librarian reminded her that two novels were overdue, so she could not borrow anything new until she returned them.",zh:"在服务台，图书管理员提醒她有两本小说已经逾期未还，所以在归还之前她不能再借新书。"},
+   {en:"She asked whether she could renew one book online, and the librarian showed her how to extend the date with two taps.",zh:"她问能不能在网上续借其中一本，图书管理员给她演示了点两下就能延期。"},
+   {en:"While searching the catalog for a book about local history, Lin noticed that several old maps were missing from the list.",zh:"在目录里查找一本关于本地历史的书时，林注意到有几张旧地图不在清单上。"},
+   {en:"The maps were fragile, so the library kept them in a glass case and only brought them out for special exhibitions.",zh:"这些地图很脆弱，所以图书馆把它们放在玻璃柜里，只在特别展览时才拿出来。"}]},
+ {name:"A trip to Chengdu",
+  dict:{
+   itinerary:{pos:"n.",sense:"a plan of a journey, with times and places",zh:"行程表、旅行计划"},
+   departure:{pos:"n.",sense:"the act of leaving a place",zh:"出发、离开",locked:"leaving, NOT arriving"},
+   luggage:{pos:"n.",sense:"bags and suitcases you take when travelling",zh:"行李"},
+   landmark:{pos:"n.",sense:"a famous building or place that is easy to recognise",zh:"地标、著名景点"},
+   wander:{pos:"v.",sense:"to walk slowly without a fixed direction",zh:"漫步、闲逛",locked:"strolling on purpose, NOT being lost"}},
+  local:{
+   locker:{pos:"n.",sense:"a small cupboard where you can leave things safely",zh:"储物柜"},
+   lanterns:{pos:"n.",sense:"lamps with a cover, often hung up for decoration",zh:"灯笼"},
+   narrow:{pos:"adj.",sense:"not wide",zh:"狭窄的"}},
+  sentences:[
+   {en:"Before leaving for Chengdu, Mei printed her itinerary and checked the train times one last time.",zh:"出发去成都之前，梅把行程表打印出来，又最后核对了一遍火车时刻。"},
+   {en:"At the station, a screen showed that her departure would be forty minutes late because of heavy rain.",zh:"在车站，屏幕显示由于大雨，她的出发时间要推迟四十分钟。"},
+   {en:"She left her luggage in a locker and bought a bowl of noodles while she waited.",zh:"她把行李寄存在储物柜里，等待时买了一碗面。"},
+   {en:"When she finally arrived, the first landmark she visited was an old bridge covered in red lanterns.",zh:"终于到达后，她参观的第一个地标是一座挂满红灯笼的古桥。"},
+   {en:"In the evening, she decided to wander through the narrow streets without a map, stopping whenever a small shop caught her eye.",zh:"晚上，她决定不带地图在狭窄的街道里漫步，看到感兴趣的小店就停下来。"}]}];
+let passageIdx=Math.min(PASSAGES.length-1,
+ Math.max(0,+localStorage.getItem("wr-passage")||0));
+let DICT,LOCAL,SENTENCES;
+function setPassage(i){
+ passageIdx=((i%PASSAGES.length)+PASSAGES.length)%PASSAGES.length;
+ const p=PASSAGES[passageIdx];
+ DICT=p.dict;LOCAL=p.local;SENTENCES=p.sentences;
+ try{localStorage.setItem("wr-passage",passageIdx);}catch(e){}
+ $("passageName").textContent="· "+p.name;
+ renderPassage();
+}
+function nextPassage(){
+ hidePop();setPassage(passageIdx+1);
+ show(`New passage: ${PASSAGES[passageIdx].name}. Your word bank is untouched — tap the new dotted words to add them.`);
+ $("passageCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
 let bank=JSON.parse(localStorage.getItem("wr-bank")||"[]");
 let suppressClickUntil=0;
 // Definition cache: memory + localStorage, so a word is never looked
@@ -248,24 +312,43 @@ function cacheDefine(w,d){defineCache.set(w,d);
   JSON.stringify(Object.fromEntries(defineCache)));}catch(e){}}
 let popSeq=0; // ignore stale define replies after another tap
 const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){localStorage.setItem("wr-bank",JSON.stringify(bank));renderBank();}
-function renderPassage(){
- // Every English word is tappable; punctuation and spaces stay as text.
- // Target words keep their dotted underline and gold once saved.
- $("passage").innerHTML=SENTENCES.map((s,i)=>`<span class="sent" data-i="${i}">`+
-  s.en.split(/([A-Za-z]+(?:['-][A-Za-z]+)*)/g).map(tok=>{
-   if(!/^[A-Za-z]/.test(tok))return tok;
-   const w=tok.toLowerCase().replace(/'s$/,"");
-   const cls="word"+(DICT[w]?" target":"")+(bank.some(b=>b.word===w)?" saved":"");
-   return `<span class="${cls}" data-w="${w}" data-s="${i}">${tok}</span>`;}).join("")+"</span>").join(" ");
- document.querySelectorAll(".word").forEach(el=>el.onclick=e=>{e.stopPropagation();
-  if(Date.now()<suppressClickUntil)return;tapWord(el.dataset.w,+el.dataset.s,el);});
- document.querySelectorAll(".sent").forEach(el=>{let t,fired=false;
+function tokenize(text,targets){
+ // Every English word becomes a tappable span; punctuation and spaces
+ // stay as text. Target words keep their highlight.
+ return text.split(/([A-Za-z]+(?:['-][A-Za-z]+)*)/g).map(tok=>{
+  if(!/^[A-Za-z]/.test(tok))return esc(tok);
+  const w=tok.toLowerCase().replace(/'s$/,"");
+  const cls="word"+((targets&&targets.has(w))||DICT[w]?" target":"")
+   +(bank.some(b=>b.word===w)?" saved":"");
+  return `<span class="${cls}" data-w="${w}">${esc(tok)}</span>`;}).join("");
+}
+function bindReading(root,useLocal){
+ // Shared by the passage and the generated story: tap a word for its
+ // meaning in that sentence, long-press a sentence for its translation.
+ root.querySelectorAll(".word").forEach(el=>el.onclick=e=>{e.stopPropagation();
+  if(Date.now()<suppressClickUntil)return;
+  const sent=el.closest(".sent");
+  tapWord(el.dataset.w,sent?sent.dataset.en:"",el,useLocal);});
+ root.querySelectorAll(".sent").forEach(el=>{let t,fired=false;
   const start=e=>{const x=e.clientX;fired=false;t=setTimeout(()=>{fired=true;
-   suppressClickUntil=Infinity;showSentencePop(+el.dataset.i,el,x);},550);};
+   suppressClickUntil=Infinity;
+   if(el.dataset.zh)showTranslationPop(el.dataset.zh,el,x);
+   else translateSentence(el.dataset.en,el,x);},550);};
   const end=()=>{clearTimeout(t);if(fired)suppressClickUntil=Date.now()+700;};
   el.addEventListener("pointerdown",start);
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,end));});
+}
+function refreshSavedMarks(){
+ document.querySelectorAll(".word").forEach(el=>
+  el.classList.toggle("saved",bank.some(b=>b.word===el.dataset.w)));
+}
+function renderPassage(){
+ $("passage").innerHTML=SENTENCES.map(s=>
+  `<span class="sent" data-en="${esc(s.en)}" data-zh="${esc(s.zh)}">${tokenize(s.en)}</span>`
+ ).join(" ");
+ bindReading($("passage"),true);
 }
 function show(t){$("sheet").style.display="block";$("sheet").textContent=t;}
 function hidePop(){$("pop").style.display="none";$("pop").setAttribute("aria-hidden","true");}
@@ -281,7 +364,7 @@ function placePop(el,anchorX){
  pop.classList.toggle("above",above);
  pop.style.setProperty("--arrow-left",Math.max(18,Math.min(ax-left,pw-18))+"px");
 }
-function showPop(w,d,el,state,si){
+function showPop(w,d,el,state,context){
  // state: "saved" (just auto-saved target), "already", or "add"
  // (non-target word: joins the bank only when the button is tapped).
  const pop=$("pop");pop.classList.remove("wide");
@@ -295,8 +378,8 @@ function showPop(w,d,el,state,si){
  const btn=$("popAdd");
  if(btn)btn.onclick=()=>{
   if(!bank.some(b=>b.word===w))
-   bank.push({word:w,sense:d.sense,zh:d.zh,context:SENTENCES[si].en,priority:1,wrong:0,known:0});
-  save();renderPassage();
+   bank.push({word:w,sense:d.sense,zh:d.zh,context:context,priority:1,wrong:0,known:0});
+  save();refreshSavedMarks();
   btn.parentElement.outerHTML=`<div class="pop-saved">Saved to your word bank ✓</div>`;};
 }
 function showLoadingPop(w,el){
@@ -311,11 +394,41 @@ function showDefineErrorPop(w,el){
   `<div class="pop-loading">Couldn't load the meaning just now. Tap the word again to retry.</div>`;
  placePop(el);
 }
-function showSentencePop(i,el,x){
+function showTranslationPop(zh,el,x){
  const pop=$("pop");pop.classList.add("wide");
  pop.innerHTML=`<div class="pop-title">整句翻译</div>`+
-  `<div class="pop-translation">${SENTENCES[i].zh}</div>`;
+  `<div class="pop-translation">${esc(zh)}</div>`;
  placePop(el,x);
+}
+const translateCache=new Map(Object.entries(
+ JSON.parse(localStorage.getItem("wr-translate-cache")||"{}")));
+async function translateSentence(en,el,x){
+ // Story sentences have no pre-written translation; the proxy
+ // translates on demand and both sides cache it.
+ if(!en)return;
+ const seq=++popSeq;
+ if(translateCache.has(en))return showTranslationPop(translateCache.get(en),el,x);
+ const pop=$("pop");pop.classList.add("wide");
+ pop.innerHTML=`<div class="pop-title">整句翻译</div>`+
+  `<div class="pop-loading">Translating this sentence…</div>`;
+ placePop(el,x);
+ try{
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
+  const r=await fetch("/word-rebirth/api/translate",{method:"POST",
+   headers:{"Content-Type":"application/json"},signal:ctl.signal,
+   body:JSON.stringify({sentence:en})});
+  clearTimeout(timer);
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.zh)throw new Error(data.error||("HTTP "+r.status));
+  translateCache.set(en,data.zh);
+  try{localStorage.setItem("wr-translate-cache",
+   JSON.stringify(Object.fromEntries(translateCache)));}catch(e){}
+  if(seq===popSeq&&pop.style.display!=="none")showTranslationPop(data.zh,el,x);
+ }catch(e){
+  if(seq===popSeq&&pop.style.display!=="none"){
+   pop.innerHTML=`<div class="pop-title">整句翻译</div>`+
+    `<div class="pop-loading">Couldn't translate just now. Long-press again to retry.</div>`;
+   placePop(el,x);}}
 }
 document.addEventListener("click",e=>{
  if(Date.now()<suppressClickUntil)return;
@@ -323,34 +436,38 @@ document.addEventListener("click",e=>{
 $("pop").addEventListener("click",e=>e.stopPropagation());
 window.addEventListener("scroll",hidePop,{passive:true});
 window.addEventListener("resize",hidePop);
-async function tapWord(w,si,el){
- const already=bank.some(b=>b.word===w);
- if(DICT[w]){ // target word: sense locked, saved automatically
-  const d=DICT[w];
-  if(!already)bank.push({word:w,sense:d.sense,zh:d.zh,context:SENTENCES[si].en,priority:1,wrong:0,known:0});
-  showPop(w,d,el,already?"already":"saved",si);
-  save();renderPassage();return;}
- // Any other word: look it up, but save only via the Add button.
+async function tapWord(w,sentence,el,useLocal){
+ const entry=bank.find(b=>b.word===w);
+ const locked=DICT[w]||(entry?{pos:"",sense:entry.sense,zh:entry.zh}:null);
+ if(locked){ // target / already-saved word: sense locked, auto-saved
+  if(!entry)bank.push({word:w,sense:locked.sense,zh:locked.zh,
+   context:sentence,priority:1,wrong:0,known:0});
+  showPop(w,locked,el,entry?"already":"saved",sentence);
+  save();refreshSavedMarks();return;}
+ // Any other word: look it up in this sentence, save only via Add.
+ // The local mini-dictionary is passage-specific, so story words go
+ // straight to the cache / define API for a contextual sense.
  const seq=++popSeq;
- let d=defineCache.get(w)||LOCAL[w]||null;
+ const cacheKey=w+"\n"+sentence;
+ let d=defineCache.get(cacheKey)||(useLocal?LOCAL[w]:null)||null;
  if(!d){
   showLoadingPop(w,el);
   try{
    const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
    const r=await fetch("/word-rebirth/api/define",{method:"POST",
     headers:{"Content-Type":"application/json"},signal:ctl.signal,
-    body:JSON.stringify({word:w,sentence:SENTENCES[si].en})});
+    body:JSON.stringify({word:w,sentence:sentence})});
    clearTimeout(timer);
    const data=await r.json().catch(()=>({}));
    if(!r.ok||!data.sense_en)throw new Error(data.error||("HTTP "+r.status));
    d={pos:data.pos||"",sense:data.sense_en,zh:data.sense_zh||""};
-   cacheDefine(w,d);
+   cacheDefine(cacheKey,d);
   }catch(e){
    if(seq===popSeq&&$("pop").style.display!=="none")showDefineErrorPop(w,el);
    return;}
   if(seq!==popSeq)return; // a newer tap took over the popover
  }
- showPop(w,d,el,already?"already":"add",si);
+ showPop(w,d,el,"add",sentence);
 }
 function renderBank(){$("count").textContent=`(${bank.length})`;
  $("bank").innerHTML=bank.slice().sort((a,b)=>b.priority-a.priority).map(b=>
@@ -358,11 +475,10 @@ function renderBank(){$("count").textContent=`(${bank.length})`;
    <button class="ghost know" onclick="know('${b.word}')">I know this now</button></li>`).join("")||'<li class="empty">No words yet — tap one above.</li>';}
 window.know=w=>{const b=bank.find(x=>x.word===w);b.known++;b.priority=Math.max(0,b.priority-1);
  show(b.known>=3?`"${w}" graduated — three good rounds, it leaves the rotation.`:`"${w}" deprioritised: longer interval before it returns.`);save();};
-$("next").onclick=()=>show("Next passage would load here with fresh target words. (Day-1 skeleton: one passage.)");
+$("next").onclick=nextPassage;
 // Story generation goes through the server proxy (/word-rebirth/api/story);
 // the API key lives only on the server, never in this file.
 const MOCK=`Maya ran a tiny bakery near the station. When flour prices rose, she added a small charge for paper bags, and the charge surprised nobody. Some regulars were reluctant to bring their own bags, and one old man was reluctant to change any habit at all. So Maya decided to allocate the bag money to a free-bread shelf, and to allocate Saturday mornings to teaching kids to bake. Change, she knew, was inevitable; rent rises were inevitable too. Then she noticed a subtle shift: people lingered longer, and the subtle smell of warm bread did the advertising for her.`;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // The model sometimes emits markdown (**bold**, # headings) despite the
 // prompt; strip it here too so asterisks never reach the reader.
 const stripMd=s=>String(s||"").replace(/\*\*(.+?)\*\*/gs,"$1")
@@ -383,13 +499,18 @@ function renderStory(text,counts,gatePassed,note,questions){
   const first=paras[0].split("\n")[0].trim();
   if(first.length<=80&&!/[.!?]$/.test(first)){
    title=first;paras[0]=paras[0].slice(paras[0].indexOf("\n")+1).trim();}}
- const mark=t=>{let h=esc(t);
-  if(words.length)h=h.replace(new RegExp("\\b("+words.join("|")+")\\b","gi"),"<mark>$1</mark>");
-  return h.replace(/\n/g,"<br>");};
- $("story").innerHTML=(title?`<span class="story-title">${mark(title)}</span>`:"")
-  +paras.map(p=>`<p>${mark(p)}</p>`).join("");
+ const targets=new Set(words.map(w=>w.toLowerCase()));
+ const splitSentences=t=>t.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u0001")
+  .match(/[^.!?]+(?:[.!?]+["'”’)]*)?\s*/g)?.map(x=>x.replace(/\u0001/g,".").trim())
+  .filter(Boolean)||[t];
+ const renderText=t=>splitSentences(t).map(sent=>
+  `<span class="sent" data-en="${esc(sent)}">${tokenize(sent,targets)}</span>`).join(" ");
+ $("story").innerHTML=(title
+   ?`<span class="story-title sent" data-en="${esc(title)}">${tokenize(title,targets)}</span>`:"")
+  +paras.map(p=>`<p>${p.split("\n").map(renderText).join("<br>")}</p>`).join("");
+ bindReading($("story"),false);
  $("gate").innerHTML=words.map(w=>{const n=counts[w]||0;
-  const sense=(DICT[w]||bank.find(b=>b.word===w)||{}).sense;
+  const sense=(bank.find(b=>b.word===w)||DICT[w]||{}).sense;
   return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2)${sense?`, sense: ${esc(sense)}`:""}</li>`;}).join("")
   +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ Quality gate passed":"✗ Quality gate not fully passed after retries — shown honestly, try generating again"}</li>`
   +(note?`<li>${esc(note)}</li>`:"");
@@ -428,15 +549,16 @@ function mockStory(){
     options:["To punish customers","Because flour cost more","To close the shop"],
     answer_index:1,word:"subtle"}]);}
 window.mockStory=mockStory;
-$("gen").onclick=async()=>{
+async function generateStory(){
  if(!bank.length)return show("Save a word first.");
- const btn=$("gen"),label=btn.textContent;
- btn.disabled=true;btn.textContent="Generating…";
+ const btns=[$("gen"),$("againBtn")],labels=btns.map(b=>b.textContent);
+ btns.forEach(b=>{b.disabled=true;b.textContent="Generating…";});
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
   const r=await fetch("/word-rebirth/api/story",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
-   body:JSON.stringify({words:bank.map(b=>({word:b.word,sense:b.sense}))})});
+   body:JSON.stringify({words:bank.slice().sort((a,b)=>b.priority-a.priority)
+    .map(b=>({word:b.word,sense:b.sense}))})});
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
@@ -448,15 +570,22 @@ $("gen").onclick=async()=>{
   $("storyCard").style.display="block";
   $("story").innerHTML=`<button class="ghost" onclick="mockStory()">Read a demo story instead</button>`;
   $("gate").innerHTML="";$("quiz").innerHTML="";
- }finally{btn.disabled=false;btn.textContent=label;}};
+ }finally{btns.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}}
+$("gen").onclick=generateStory;
+$("againBtn").onclick=generateStory;
+$("nextPassageBtn").onclick=nextPassage;
+$("reviewBtn").onclick=()=>{hidePop();
+ $("bankCard").scrollIntoView({behavior:"smooth",block:"start"});};
 window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w);
  if(b&&!ok){b.wrong++;b.priority=9;show(`Not quite. "${w}" is now first in line — it will return in a different scene.`);}
  else show("Correct. Words you know sink down the list; only missed words jump the queue.");save();};
-["contextmenu","selectstart"].forEach(ev=>
- $("passageCard").addEventListener(ev,e=>e.preventDefault()));
+["contextmenu","selectstart"].forEach(ev=>{
+ $("passageCard").addEventListener(ev,e=>e.preventDefault());
+ $("story").addEventListener(ev,e=>e.preventDefault());});
 document.addEventListener("selectionchange",()=>{
  const sel=getSelection();
  if(sel&&!sel.isCollapsed&&sel.anchorNode&&
-    $("passageCard").contains(sel.anchorNode))sel.removeAllRanges();});
-renderPassage();renderBank();
+    ($("passageCard").contains(sel.anchorNode)||
+     $("story").contains(sel.anchorNode)))sel.removeAllRanges();});
+setPassage(passageIdx);renderBank();
 </script></body></html>

@@ -16,8 +16,13 @@ the page strips again defensively.
 
 POST /api/define  {"word": "budget", "sentence": "...the sentence..."}
 -> {"word": "budget", "pos": "n.", "sense_en": "...", "sense_zh": "..."}
-The sense is the one the word carries in that sentence. (Caddy strips
-/word-rebirth/api, so /define and /story are accepted too.)
+The sense is the one the word carries in that sentence.
+
+POST /api/translate  {"sentence": "..."}
+-> {"zh": "..."}  (long-press sentence translation in the story,
+where no pre-written translation exists; cached both sides.)
+(Caddy strips /word-rebirth/api, so /define, /story and /translate
+are accepted too.)
 """
 import json, os, re, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -94,6 +99,26 @@ def define(word, sentence):
     if not out["sense_en"] or not out["sense_zh"]:
         raise ValueError("incomplete definition")
     _define_cache[key] = out
+    return out
+
+_translate_cache = {}
+
+def translate(sentence):
+    sentence = " ".join(str(sentence or "").split())[:500]
+    if not sentence or not re.search(r"[A-Za-z]", sentence):
+        raise ValueError("bad sentence")
+    if sentence in _translate_cache:
+        return _translate_cache[sentence]
+    prompt = ("Translate this English sentence into natural, simple "
+              "Chinese for a CEFR B2 learner. Reply with ONLY the "
+              "Chinese translation, no quotes, no explanation:\n"
+              + sentence)
+    text, _ = chat(prompt, timeout=60)
+    zh = strip_markdown(text).strip().strip('"').strip("“”")[:300]
+    if not zh:
+        raise ValueError("empty translation")
+    out = {"zh": zh}
+    _translate_cache[sentence] = out
     return out
 
 def strip_markdown(text):
@@ -195,7 +220,8 @@ class H(BaseHTTPRequestHandler):
         # /story, /define are what remains after Caddy
         # handle_path /word-rebirth/api/*
         if self.path not in ("/api/story", "/story",
-                             "/api/define", "/define") or not KEY:
+                             "/api/define", "/define",
+                             "/api/translate", "/translate") or not KEY:
             return self._send(404, {"error": "not found or key not configured"})
         try:
             body = json.loads(
@@ -203,13 +229,15 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self._send(400, {"error": "bad request body"})
         try:
-            if self.path.endswith("define"):
+            if self.path.endswith("translate"):
+                self._send(200, translate(body.get("sentence", "")))
+            elif self.path.endswith("define"):
                 self._send(200, define(str(body.get("word", "")),
                                        body.get("sentence", "")))
             else:
                 self._send(200, generate(body["words"]))
         except ValueError:
-            self._send(400, {"error": "bad word or unusable definition"})
+            self._send(400, {"error": "bad input or unusable reply"})
         except Exception as e:  # upstream failure: honest error, no key leak
             self._send(502, {"error": f"request failed: {type(e).__name__}"})
     def _send(self, code, obj):
