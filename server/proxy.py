@@ -2,10 +2,16 @@
 """Word Rebirth story proxy. The API key lives ONLY in the server
 environment (UNISOUND_API_KEY), never in the page JS or the repo.
 Run:  UNISOUND_API_KEY=... python3 proxy.py   (listens on 127.0.0.1:8031)
-POST /api/story  {"words":[{"word":"charge","sense":"a fee or price"}, ...]}
+POST /api/story  {"words":[{"word":"charge","sense":"a fee or price"}, ...],
+                  "avoid":["The Old Cabinet — scene: Fishing boat", ...]}
 -> {"story": "...", "questions": [{question, options, answer_index, word}],
     "questions_text": "...", "counts": {"charge": 2, ...},
-    "gate_passed": true, "seconds": 5.6, "attempts": 1}
+    "gate_passed": true, "seconds": 5.6, "attempts": 1,
+    "scene": "Fishing boat"}
+Scene diversity: each story is assigned a scene drawn at random from a
+pool (never the café/bakery/small-shop rut), excluding scenes the server
+served recently and any scene/title the page sends in "avoid" (its last
+few history entries), so consecutive stories land somewhere new.
 Quality gate: every target word >=2 occurrences in the STORY BODY ONLY
 (the questions are split off before counting, so a word appearing in a
 question does not inflate the count). On failure, retry up to twice more
@@ -24,7 +30,7 @@ where no pre-written translation exists; cached both sides.)
 (Caddy strips /word-rebirth/api, so /define, /story and /translate
 are accepted too.)
 """
-import json, os, re, time, urllib.request
+import json, os, random, re, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = os.environ.get("UNISOUND_API_KEY", "")
@@ -32,8 +38,79 @@ BASE = os.environ.get("UNISOUND_BASE", "https://maas-api.unisound.com/v1")
 MODEL = os.environ.get("UNISOUND_MODEL", "u2-flash")
 MAX_ATTEMPTS = 3
 
-def call_model(words, retry_note=""):
+# Scene pool: (label returned to the page, setting given to the model,
+# keywords that mark the scene as used in an "avoid" title/scene string).
+# Deliberately no café, bakery or small shop — that rut is the point.
+SCENES = [
+    ("Train station at night", "a train station late at night",
+     ["train station", "night train"]),
+    ("Hospital waiting room", "a hospital waiting room in the early morning",
+     ["hospital"]),
+    ("Farm at harvest", "a farm during the harvest",
+     ["farm", "harvest"]),
+    ("Space station", "a small space station orbiting Earth",
+     ["space station", "orbit"]),
+    ("Football team training", "a school football team's training session",
+     ["football"]),
+    ("Museum night shift", "a museum during the night guard's shift",
+     ["museum"]),
+    ("Fishing boat", "a fishing boat out at sea before dawn",
+     ["fishing", "fishing boat"]),
+    ("School science fair", "a school science fair",
+     ["science fair"]),
+    ("Mountain weather station", "a weather station on top of a mountain",
+     ["weather station"]),
+    ("Old bookshop", "an old second-hand bookshop",
+     ["bookshop", "bookstore"]),
+    ("Community garden", "a community garden shared by neighbours",
+     ["community garden", "garden"]),
+    ("Airport lost-and-found", "an airport lost-and-found office",
+     ["airport", "lost-and-found", "lost and found"]),
+    ("Lighthouse", "a lighthouse on a rocky coast during a storm",
+     ["lighthouse"]),
+    ("Fire station", "a fire station on a quiet afternoon",
+     ["fire station", "firefighter"]),
+    ("Film set", "a film set shooting a scene in an old street",
+     ["film set", "movie set"]),
+    ("Observatory", "an observatory on a clear night",
+     ["observatory", "telescope"]),
+    ("Research ship", "a research ship studying the ocean",
+     ["research ship"]),
+    ("Mountain rescue team", "a mountain rescue team base",
+     ["mountain rescue", "rescue team"]),
+    ("Puppet theatre", "a small puppet theatre before a show",
+     ["puppet"]),
+    ("Robot workshop", "a workshop where students build robots",
+     ["robot"]),
+    ("Ice rink", "an ice rink during a skating lesson",
+     ["ice rink", "skating"]),
+    ("Botanical greenhouse", "a botanical garden greenhouse full of rare plants",
+     ["greenhouse", "botanical"]),
+]
+
+# Scenes this server process served most recently; excluded from the next
+# draw so back-to-back generations differ even without a client "avoid".
+_recent_scenes = []
+
+def pick_scene(avoid):
+    avoid_text = " ".join(avoid).lower()
+    pool = [s for s in SCENES
+            if s[0] not in _recent_scenes
+            and not any(k in avoid_text for k in s[2])]
+    if not pool:  # everything excluded: relax the avoid filter, keep recent
+        pool = [s for s in SCENES if s[0] not in _recent_scenes] or SCENES
+    scene = random.choice(pool)
+    _recent_scenes.append(scene[0])
+    del _recent_scenes[:-5]
+    return scene
+
+def call_model(words, scene, avoid, retry_note=""):
     lines = "\n".join(f"- {w['word']} ({w['sense']})" for w in words)
+    avoid_note = ""
+    if avoid:
+        avoid_note = ("- Do not reuse the setting, characters, or title "
+                      "pattern of these recent stories: "
+                      + "; ".join(f'"{a}"' for a in avoid) + ".\n")
     prompt = ("You are the story engine of an English vocabulary app. "
               "Write a short story for a CEFR B2 learner.\n\n"
               f"Target words (use each at least twice in the story itself, "
@@ -41,7 +118,10 @@ def call_model(words, retry_note=""):
               "Rules:\n"
               "- First line: a short title. Then the story, 220-260 words, "
               "at least 95% common B1-B2 vocabulary.\n"
-              "- Natural story, a different scene from where the words were met.\n"
+              f"- Set the whole story in this scene: {scene[1]}. It must be "
+              "a different scene from where the words were met, and it must "
+              "not be a café, a bakery, or a small shop.\n"
+              + avoid_note +
               "- Plain text only: no markdown, no asterisks, no bold.\n"
               "- After the story, write a line with exactly: Questions:\n"
               "- Then 3 comprehension questions about the story, each in "
@@ -186,13 +266,17 @@ def counts(text, words):
                                       text, re.I))
             for w in words}
 
-def generate(words):
-    """Up to MAX_ATTEMPTS tries; keep the best (fewest missing words)."""
+def generate(words, avoid=None):
+    """Up to MAX_ATTEMPTS tries; keep the best (fewest missing words).
+    One scene is drawn per request and kept across quality-gate retries."""
+    avoid = [str(a).strip()[:120] for a in (avoid or [])
+             if str(a).strip()][:5]
+    scene = pick_scene(avoid)
     best = None
     total_secs = 0.0
     retry_note = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        text, secs = call_model(words, retry_note)
+        text, secs = call_model(words, scene, avoid, retry_note)
         total_secs += secs
         story_raw, qtext = split_story_questions(text)
         story = strip_markdown(story_raw)
@@ -204,7 +288,8 @@ def generate(words):
                   "counts": c,
                   "gate_passed": not missing,
                   "seconds": round(total_secs, 1),
-                  "attempts": attempt}
+                  "attempts": attempt,
+                  "scene": scene[0]}
         if best is None or len(missing) < len(best[0]):
             best = (missing, result)
         if not missing:
@@ -235,7 +320,10 @@ class H(BaseHTTPRequestHandler):
                 self._send(200, define(str(body.get("word", "")),
                                        body.get("sentence", "")))
             else:
-                self._send(200, generate(body["words"]))
+                avoid = body.get("avoid")
+                self._send(200, generate(
+                    body["words"],
+                    avoid if isinstance(avoid, list) else []))
         except ValueError:
             self._send(400, {"error": "bad input or unusable reply"})
         except Exception as e:  # upstream failure: honest error, no key leak

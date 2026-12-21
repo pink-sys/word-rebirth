@@ -475,7 +475,7 @@ function renderHistory(){
   const n=(h.words||Object.keys(h.counts||{})).length;
   return `<li><button class="history-open" data-open="${esc(h.id)}">
    <span class="history-title">${esc(h.title||"Your words, reborn")}</span>
-   <span class="history-meta">${esc(when)} · ${n} target word${n===1?"":"s"} · quality gate ${h.gatePassed?"✓ passed":"✗ not fully passed"}</span></button>
+   <span class="history-meta">${esc(when)} · ${n} target word${n===1?"":"s"}${h.scene?" · "+esc(h.scene):""} · quality gate ${h.gatePassed?"✓ passed":"✗ not fully passed"}</span></button>
    <button class="ghost history-del" data-del="${esc(h.id)}" aria-label="Delete this story from history">Delete</button></li>`;}).join("");
  $("historyList").querySelectorAll("[data-open]").forEach(b=>
   b.onclick=()=>openHistory(b.dataset.open));
@@ -776,16 +776,21 @@ async function generateStory(){
   const r=await fetch("/word-rebirth/api/story",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
    body:JSON.stringify({words:pool.slice().sort((a,b)=>b.priority-a.priority)
-    .map(b=>({word:b.word,sense:b.sense}))})});
+    .map(b=>({word:b.word,sense:b.sense})),
+    // Recent titles/scenes, so the next story lands somewhere new.
+    avoid:history.slice(0,5).map(h=>
+     (h.title||"")+(h.scene?" — scene: "+h.scene:""))})});
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
-  const note=data.seconds?`Generated in ${data.seconds}s${data.attempts>1?` (${data.attempts} attempts)`:""} · B2 vocabulary`:"";
+  const note=(data.seconds?`Generated in ${data.seconds}s${data.attempts>1?` (${data.attempts} attempts)`:""} · B2 vocabulary`:"")
+   +(data.scene?`${data.seconds?" · ":""}Scene: ${data.scene}`:"");
   renderStory(data.story,data.counts||{},!!data.gate_passed,note,data.questions);
   const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
    title:storyTitle||"Your words, reborn",date:new Date().toISOString(),
    words:Object.keys(data.counts||{}).length?Object.keys(data.counts):pool.map(b=>b.word),
    text:data.story,counts:data.counts||{},gatePassed:!!data.gate_passed,note,
+   scene:data.scene||"",
    questions:JSON.parse(JSON.stringify(data.questions||[]))};
   currentEntry=entry;renderedStoryId=entry.id;
   history=[entry,...history].slice(0,20);persistHistory();renderHome();
