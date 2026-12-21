@@ -19,7 +19,7 @@ body{
     var(--paper);
   min-height:100vh;
 }
-.wrap{max-width:780px;margin:0 auto;padding:28px 18px 60px}
+.wrap{max-width:780px;margin:0 auto;padding:28px 18px 118px}
 
 /* header */
 header.hero{padding:8px 4px 6px}
@@ -69,8 +69,10 @@ h1 .zh{white-space:nowrap}
 .hint{color:var(--muted);font-size:13.5px;font-family:system-ui,sans-serif;margin:12px 0 0}
 
 /* sheet */
-#sheet{white-space:pre-wrap;background:#eef5f8;border-left:4px solid #3b82c4;
-  border-radius:12px;padding:14px 16px;margin-top:14px;display:none;
+#sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:45;
+  width:min(560px,calc(100vw - 28px));white-space:pre-wrap;background:#eef5f8;
+  border:1px solid #bcd8ea;border-left:4px solid #3b82c4;box-shadow:0 14px 34px -14px rgba(31,42,51,.4);
+  border-radius:12px;padding:14px 16px;display:none;cursor:pointer;
   font-family:system-ui,sans-serif;font-size:14.5px;line-height:1.7;animation:pop .22s ease}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
@@ -149,8 +151,49 @@ button.small{padding:7px 12px;font-size:12.5px}
 #quiz button.correct{background:var(--accent);color:#fff;border-color:var(--accent)}
 #quiz button.wrong{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c7}
 #quiz .feedback{font-weight:500;font-size:14px;margin:2px 0 14px;color:var(--muted)}
+
+/* three views + bottom nav */
+.view{display:none}
+.view.active{display:block;animation:rise .3s ease}
+#bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(255,253,248,.94);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+#bottomNav .nav-inner{max-width:780px;margin:0 auto;display:flex;gap:8px}
+#bottomNav button{flex:1;background:transparent;border:1px solid transparent;color:var(--muted);
+  padding:10px 6px;font-size:14px;border-radius:999px;box-shadow:none}
+#bottomNav button:hover{background:var(--accent-2);box-shadow:none}
+#bottomNav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* home */
+.today-card .today-label{font:700 12px/1 system-ui,sans-serif;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent)}
+.today-card .today-title{font-size:23px;font-weight:700;margin:8px 0 4px;line-height:1.3}
+.today-card .today-meta{color:var(--muted);font-family:system-ui,sans-serif;font-size:14px}
+.today-card .actions button{flex:1}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.stat-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin:0;text-align:center;cursor:pointer;color:var(--ink);
+  box-shadow:0 12px 30px -18px rgba(31,42,51,.25)}
+.stat-card:hover{background:#fff;box-shadow:0 12px 30px -16px rgba(31,42,51,.35)}
+.stat-card .stat-num{display:block;font-size:30px;font-weight:700;line-height:1.2}
+.stat-card .stat-num.missed{color:#c2410c}
+.stat-card .stat-label{display:block;color:var(--muted);
+  font:600 13px/1.4 system-ui,sans-serif;margin-top:2px}
+.continue-card .today-title{font-size:20px}
+
+/* quality gate, collapsed to one line */
+#gateWrap{margin:18px 0 4px}
+#gateToggle{width:100%;text-align:left;background:#f4f7f5;color:var(--good);
+  border:1px solid #dfe9e3;border-radius:12px;padding:11px 14px;font-size:14px}
+#gateToggle:hover{background:#eaf3ee;box-shadow:none}
+#gateToggle.bad{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c7}
+#gateToggle .gate-arrow{float:right;color:var(--muted)}
+#gate{display:none;margin-top:8px}
+#gate.open{display:flex}
 </style></head><body>
 <div class="wrap">
+<section class="view active" id="view-home">
 <header class="hero">
   <div class="eyebrow">ForgeHacks · Dec 2026 · AI + Education</div>
   <h1>Word Rebirth <span class="zh">生词重生</span></h1>
@@ -163,19 +206,52 @@ button.small{padding:7px 12px;font-size:12.5px}
   </div>
 </header>
 
-<div class="card" id="passageCard"><h2><span class="num">1</span>Today's passage <span id="passageName"></span></h2><p id="passage"></p>
-<p class="hint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
-<div id="sheet"></div></div>
-
-<div class="card" id="bankCard"><h2><span class="num">2</span>Word bank <span id="count"></span></h2><ul id="bank"></ul>
-<div class="actions"><button id="gen">Generate a new story</button> <button class="ghost" id="next">I understand this — next passage</button></div></div>
-
-<div class="card" id="storyCard" style="display:none"><h2><span class="num">3</span>Your words, reborn</h2><div id="story"></div>
-<p class="hint">Tap any word in the story to see what it means here; long-press a sentence for its translation.</p>
-<h3>Quality gate</h3><ul id="gate"></ul><h3>Check yourself</h3><div id="quiz"></div>
-<h3>Keep going</h3>
-<div class="actions next-actions"><button id="againBtn">Generate another story</button> <button class="ghost" id="nextPassageBtn">Read next passage</button> <button class="ghost" id="reviewBtn">Review word bank</button></div></div>
+<div class="card today-card">
+  <div class="today-label">Today's passage</div>
+  <div class="today-title" id="homePassageName"></div>
+  <div class="today-meta" id="homePassageMeta"></div>
+  <div class="actions"><button id="startBtn">Start reading</button></div>
 </div>
+
+<div class="card today-card continue-card" id="continueCard" style="display:none">
+  <div class="today-label">Your story</div>
+  <div class="today-title" id="continueTitle"></div>
+  <div class="today-meta">Your saved words, reborn in a new scene.</div>
+  <div class="actions"><button class="ghost" id="continueBtn">Continue story</button></div>
+</div>
+
+<div class="stat-row">
+  <button class="stat-card" id="statBank"><span class="stat-num" id="homeBankCount">0</span><span class="stat-label">Word bank</span></button>
+  <button class="stat-card" id="statMissed"><span class="stat-num missed" id="homeMissedCount">0</span><span class="stat-label">Missed — back first</span></button>
+</div>
+</section>
+
+<section class="view" id="view-read">
+<div class="card" id="passageCard"><h2>Today's passage <span id="passageName"></span></h2><p id="passage"></p>
+<p class="hint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
+<div class="actions"><button class="gen-btn" id="genRead">Generate a new story</button> <button class="ghost" id="next">I understand this — next passage</button></div></div>
+
+<div class="card" id="storyCard" style="display:none"><h2>Your words, reborn</h2><div id="story"></div>
+<p class="hint">Tap any word in the story to see what it means here; long-press a sentence for its translation.</p>
+<div id="gateWrap"><button id="gateToggle" aria-expanded="false"></button><ul id="gate"></ul></div>
+<h3>Check yourself</h3><div id="quiz"></div>
+<h3>Keep going</h3>
+<div class="actions next-actions"><button class="gen-btn" id="againBtn">Generate another story</button> <button class="ghost" id="nextPassageBtn">Read next passage</button> <button class="ghost" id="reviewBtn">Review word bank</button></div></div>
+</section>
+
+<section class="view" id="view-words">
+<div class="card" id="bankCard"><h2>Word bank <span id="count"></span></h2><ul id="bank"></ul>
+<div class="actions"><button class="gen-btn" id="gen">Generate a new story</button></div></div>
+</section>
+</div>
+<div id="sheet" title="Tap to dismiss"></div>
+<nav id="bottomNav" aria-label="Main">
+  <div class="nav-inner">
+    <button data-view="home" class="active">Home</button>
+    <button data-view="read">Read</button>
+    <button data-view="words">Words</button>
+  </div>
+</nav>
 <div id="pop" role="dialog" aria-hidden="true"></div>
 
 <script>
@@ -293,12 +369,11 @@ function setPassage(i){
  DICT=p.dict;LOCAL=p.local;SENTENCES=p.sentences;
  try{localStorage.setItem("wr-passage",passageIdx);}catch(e){}
  $("passageName").textContent="· "+p.name;
- renderPassage();
+ renderPassage();renderHome();
 }
 function nextPassage(){
- hidePop();setPassage(passageIdx+1);
+ hidePop();setPassage(passageIdx+1);setReadMode("passage");showView("read");
  show(`New passage: ${PASSAGES[passageIdx].name}. Your word bank is untouched — tap the new dotted words to add them.`);
- $("passageCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 let bank=JSON.parse(localStorage.getItem("wr-bank")||"[]");
@@ -312,6 +387,29 @@ function cacheDefine(w,d){defineCache.set(w,d);
   JSON.stringify(Object.fromEntries(defineCache)));}catch(e){}}
 let popSeq=0; // ignore stale define replies after another tap
 const $=id=>document.getElementById(id);
+let hasStory=false,storyTitle="";
+function showView(name){
+ hidePop();
+ document.querySelectorAll(".view").forEach(v=>
+  v.classList.toggle("active",v.id==="view-"+name));
+ document.querySelectorAll("#bottomNav button").forEach(b=>
+  b.classList.toggle("active",b.dataset.view===name));
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function setReadMode(mode){ // passage XOR story inside Read: never stack
+ $("passageCard").style.display=mode==="story"?"none":"block";
+ $("storyCard").style.display=mode==="story"?"block":"none";
+}
+function renderHome(){
+ const p=PASSAGES[passageIdx];
+ $("homePassageName").textContent=p.name;
+ $("homePassageMeta").textContent=
+  `${Object.keys(p.dict).length} target words · B2 · tap words as you read`;
+ $("homeBankCount").textContent=bank.length;
+ $("homeMissedCount").textContent=bank.filter(b=>b.wrong).length;
+ $("continueCard").style.display=hasStory?"block":"none";
+ if(hasStory)$("continueTitle").textContent=storyTitle||"Your words, reborn";
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){localStorage.setItem("wr-bank",JSON.stringify(bank));renderBank();}
 function tokenize(text,targets){
@@ -350,7 +448,10 @@ function renderPassage(){
  ).join(" ");
  bindReading($("passage"),true);
 }
-function show(t){$("sheet").style.display="block";$("sheet").textContent=t;}
+let sheetTimer;
+function show(t){const el=$("sheet");el.style.display="block";el.textContent=t;
+ clearTimeout(sheetTimer);sheetTimer=setTimeout(()=>el.style.display="none",5000);}
+$("sheet").onclick=()=>$("sheet").style.display="none";
 function hidePop(){$("pop").style.display="none";$("pop").setAttribute("aria-hidden","true");}
 function placePop(el,anchorX){
  const pop=$("pop");
@@ -469,10 +570,10 @@ async function tapWord(w,sentence,el,useLocal){
  }
  showPop(w,d,el,"add",sentence);
 }
-function renderBank(){$("count").textContent=`(${bank.length})`;
+function renderBank(){$("count").textContent=`(${bank.length})`;renderHome();
  $("bank").innerHTML=bank.slice().sort((a,b)=>b.priority-a.priority).map(b=>
   `<li><b>${b.word}</b> <span class="zh">${b.zh}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
-   <button class="ghost know" onclick="know('${b.word}')">I know this now</button></li>`).join("")||'<li class="empty">No words yet — tap one above.</li>';}
+   <button class="ghost know" onclick="know('${b.word}')">I know this now</button></li>`).join("")||'<li class="empty">No words yet — tap one while reading.</li>';}
 window.know=w=>{const b=bank.find(x=>x.word===w);b.known++;b.priority=Math.max(0,b.priority-1);
  show(b.known>=3?`"${w}" graduated — three good rounds, it leaves the rotation.`:`"${w}" deprioritised: longer interval before it returns.`);save();};
 $("next").onclick=nextPassage;
@@ -487,7 +588,7 @@ const stripMd=s=>String(s||"").replace(/\*\*(.+?)\*\*/gs,"$1")
  .replace(/^\s{0,3}#{1,6}\s+/gm,"").trim();
 let quizState=[];
 function renderStory(text,counts,gatePassed,note,questions){
- $("storyCard").style.display="block";
+ hasStory=true;
  const words=Object.keys(counts);
  const clean=stripMd(text);
  const paras=clean.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
@@ -509,13 +610,22 @@ function renderStory(text,counts,gatePassed,note,questions){
    ?`<span class="story-title sent" data-en="${esc(title)}">${tokenize(title,targets)}</span>`:"")
   +paras.map(p=>`<p>${p.split("\n").map(renderText).join("<br>")}</p>`).join("");
  bindReading($("story"),false);
+ storyTitle=title;renderHome();
+ const secs=(String(note||"").match(/Generated in ([\d.]+)s/)||[])[1];
+ const gateBtn=$("gateToggle");
+ gateBtn.className=gatePassed?"":"bad";
+ gateBtn.setAttribute("aria-expanded","false");
+ $("gate").classList.remove("open");
+ gateBtn.innerHTML=`Quality gate ${gatePassed?"✓ passed":"✗ not fully passed"}`+
+  (secs?` · ${secs}s`:"")+`<span class="gate-arrow">▸</span>`;
+ $("gateWrap").style.display="block";
  $("gate").innerHTML=words.map(w=>{const n=counts[w]||0;
   const sense=(bank.find(b=>b.word===w)||DICT[w]||{}).sense;
   return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2)${sense?`, sense: ${esc(sense)}`:""}</li>`;}).join("")
   +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ Quality gate passed":"✗ Quality gate not fully passed after retries — shown honestly, try generating again"}</li>`
   +(note?`<li>${esc(note)}</li>`:"");
  renderQuiz(questions);
- if($("storyCard").scrollIntoView)setTimeout(()=>$("storyCard").scrollIntoView({behavior:"smooth",block:"start"}),60);}
+ setReadMode("story");showView("read");}
 function renderQuiz(questions){
  // Real questions from the proxy; generic self-check only as fallback,
  // with no names from any particular story.
@@ -551,7 +661,7 @@ function mockStory(){
 window.mockStory=mockStory;
 async function generateStory(){
  if(!bank.length)return show("Save a word first.");
- const btns=[$("gen"),$("againBtn")],labels=btns.map(b=>b.textContent);
+ const btns=[...document.querySelectorAll(".gen-btn")],labels=btns.map(b=>b.textContent);
  btns.forEach(b=>{b.disabled=true;b.textContent="Generating…";});
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
@@ -567,15 +677,24 @@ async function generateStory(){
    data.questions);
  }catch(e){
   show("Story generation isn't available right now ("+e.message+"). Please try again in a moment.");
-  $("storyCard").style.display="block";
   $("story").innerHTML=`<button class="ghost" onclick="mockStory()">Read a demo story instead</button>`;
-  $("gate").innerHTML="";$("quiz").innerHTML="";
+  $("gate").innerHTML="";$("gateWrap").style.display="none";$("quiz").innerHTML="";
+  setReadMode("story");showView("read");
  }finally{btns.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}}
-$("gen").onclick=generateStory;
-$("againBtn").onclick=generateStory;
+document.querySelectorAll(".gen-btn").forEach(b=>b.onclick=generateStory);
 $("nextPassageBtn").onclick=nextPassage;
-$("reviewBtn").onclick=()=>{hidePop();
- $("bankCard").scrollIntoView({behavior:"smooth",block:"start"});};
+$("reviewBtn").onclick=()=>showView("words");
+document.querySelectorAll("#bottomNav button").forEach(b=>
+ b.onclick=()=>showView(b.dataset.view));
+$("startBtn").onclick=()=>{setReadMode("passage");showView("read");};
+$("continueBtn").onclick=()=>{setReadMode("story");showView("read");};
+$("statBank").onclick=()=>showView("words");
+$("statMissed").onclick=()=>showView("words");
+$("gateToggle").onclick=()=>{
+ const open=$("gate").classList.toggle("open");
+ $("gateToggle").setAttribute("aria-expanded",open);
+ const arrow=$("gateToggle").querySelector(".gate-arrow");
+ if(arrow)arrow.textContent=open?"▾":"▸";};
 window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w);
  if(b&&!ok){b.wrong++;b.priority=9;show(`Not quite. "${w}" is now first in line — it will return in a different scene.`);}
  else show("Correct. Words you know sink down the list; only missed words jump the queue.");save();};
