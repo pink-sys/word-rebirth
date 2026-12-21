@@ -998,13 +998,15 @@ function renderStory(text,counts,gatePassed,note,questions){
   +paras.map(p=>`<p>${p.split("\n").map(renderText).join("<br>")}</p>`).join("");
  bindReading($("story"),false);
  storyTitle=title;renderHome();
- const secs=(String(note||"").match(/Generated in ([\d.]+)s/)||[])[1];
+ // Strip any legacy generation-time text from saved history notes.
+ note=String(note||"").replace(/Generated in [\d.]+s(?: \(\d+ attempts\))? · /,"")
+  .replace(/Generated in [\d.]+s(?: \(\d+ attempts\))?/,"").trim();
  const gateBtn=$("gateToggle");
  gateBtn.className=gatePassed?"":"bad";
  gateBtn.setAttribute("aria-expanded","false");
  $("gate").classList.remove("open");
  gateBtn.innerHTML=`Quality gate ${gatePassed?"✓ passed":"✗ not fully passed"}`+
-  (secs?` · ${secs}s`:"")+`<span class="gate-arrow">▸</span>`;
+  `<span class="gate-arrow">▸</span>`;
  $("gateWrap").style.display="block";
  $("gate").innerHTML=words.map(w=>{const n=counts[w]||0;
   const sense=(bank.find(b=>b.word===w)||DICT[w]||{}).sense;
@@ -1083,8 +1085,7 @@ async function generateStory(){
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
-  const note=(data.seconds?`Generated in ${data.seconds}s${data.attempts>1?` (${data.attempts} attempts)`:""} · B2 vocabulary`:"")
-   +(data.scene?`${data.seconds?" · ":""}Scene: ${data.scene}`:"");
+  const note="B2 vocabulary"+(data.scene?` · Scene: ${data.scene}`:"");
   renderStory(data.story,data.counts||{},!!data.gate_passed,note,data.questions);
   const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
    title:storyTitle||"Your words, reborn",date:new Date().toISOString(),
