@@ -20,15 +20,16 @@ question does not inflate the count). On failure, retry up to twice more
 Markdown the model emits (**bold**, # headings) is stripped server-side;
 the page strips again defensively.
 
-POST /api/define  {"word": "budget", "sentence": "...the sentence..."}
--> {"word": "budget", "pos": "n.", "sense_en": "...", "sense_zh": "..."}
-The sense is the one the word carries in that sentence.
+POST /api/define  {"word": "budget", "sentence": "...the sentence...", "lang": "zh"|"en"|"ja"}
+-> {"word": "budget", "pos": "n.", "sense_en": "...", "sense_zh": "...", "sense_ja": "..."}
+The sense is the one the word carries in that sentence; all three glosses
+come back in one call, "lang" says which one the reader needs.
 
-POST /api/translate  {"sentence": "...", "lang": "zh"|"en"}
+POST /api/translate  {"sentence": "...", "lang": "zh"|"en"|"ja"}
 -> {"zh": "...", "structure": "主句：...\\n..."} or
    {"en": "...", "structure": "Main clause: ...\\n..."}
 Long-press sentence help: Chinese translation by default, or a
-simple-English paraphrase for readers who do not read Chinese. The
+simple-English paraphrase, or a Japanese translation. The
 same single model call also breaks the sentence into main clause /
 subordinate clauses / modifiers plus a one-line explanation, in the
 reader's language. Cached both sides, per language.
@@ -173,7 +174,7 @@ def chat(prompt, timeout=60):
 # twice while the service runs (the page caches in localStorage too).
 _define_cache = {}
 
-def define(word, sentence):
+def define(word, sentence, lang="zh"):
     word = word.strip().lower()
     sentence = " ".join(str(sentence or "").split())[:500]
     if not re.fullmatch(r"[a-z][a-z'-]{0,40}", word):
@@ -181,16 +182,19 @@ def define(word, sentence):
     key = (word, sentence)
     if key in _define_cache:
         return _define_cache[key]
+    if lang not in ("zh", "en", "ja"):
+        lang = "zh"
     prompt = ("You are the dictionary of an English vocabulary app for a "
-              "CEFR B2 learner whose first language is Chinese.\n"
+              "CEFR B2 learner.\n"
               f'In this sentence: "{sentence}"\n'
               f'What does the word "{word}" mean here, in this exact '
               "context (not its other senses)?\n"
               "Reply with ONLY a JSON object, no markdown, in this shape:\n"
               '{"pos": "n.", "sense_en": "a short simple-English meaning", '
-              '"sense_zh": "简短中文释义"}\n'
-              "pos is one of n. / v. / adj. / adv. / prep. / pron. / conj. / "
-              "det. / interj. Keep sense_en under 12 words.")
+              '"sense_zh": "简短中文释义", "sense_ja": "短い日本語の意味"}\n'
+              "pos is one of n. / v. / adj. / adv. / prep. / pron. / "
+              "conj. / det. / interj. Keep sense_en under 12 words; "
+              "sense_zh and sense_ja are short glosses of the same sense.")
     text, _ = chat(prompt, timeout=60)
     m = re.search(r"\{.*\}", text, re.S)
     if not m:
@@ -199,8 +203,12 @@ def define(word, sentence):
     out = {"word": word,
            "pos": str(d.get("pos", "")).strip()[:12],
            "sense_en": strip_markdown(str(d.get("sense_en", "")))[:160],
-           "sense_zh": strip_markdown(str(d.get("sense_zh", "")))[:80]}
-    if not out["sense_en"] or not out["sense_zh"]:
+           "sense_zh": strip_markdown(str(d.get("sense_zh", "")))[:80],
+           "sense_ja": strip_markdown(str(d.get("sense_ja", "")))[:80]}
+    # The gloss the reader asked for must be there; the others ride
+    # along for language switching but may be empty on a bad reply.
+    need = {"zh": "sense_zh", "ja": "sense_ja"}.get(lang)
+    if not out["sense_en"] or (need and not out[need]):
         raise ValueError("incomplete definition")
     _define_cache[key] = out
     return out
@@ -211,7 +219,7 @@ def translate(sentence, lang="zh"):
     sentence = " ".join(str(sentence or "").split())[:500]
     if not sentence or not re.search(r"[A-Za-z]", sentence):
         raise ValueError("bad sentence")
-    if lang not in ("zh", "en"):
+    if lang not in ("zh", "en", "ja"):
         lang = "zh"
     key = (sentence, lang)
     if key in _translate_cache:
@@ -241,6 +249,20 @@ def translate(sentence, lang="zh"):
                   "simple clause, say so in one line instead of "
                   "inventing parts. Simple English only, under 60 words "
                   "for the whole structure.")
+    elif lang == "ja":
+        prompt = ("あなたはCEFR B2の英語学習者が英文を読むのを助けます。\n"
+                  f'文："{sentence}"\n'
+                  "JSONオブジェクトだけを返してください。markdownは不要です。形式：\n"
+                  '{"text": "自然で分かりやすい日本語訳", '
+                  '"structure": "主節：<文の原文の断片>（役割の説明）\\n'
+                  '従属節／修飾：<文の原文の断片>（何を補っているか）\\n'
+                  'まとめ：<各部分がどう組み合わさるかを一文で>"}\n'
+                  "構造のルール：2〜4行で、文の原文の断片を引用し、"
+                  "各部分の種類を示してください（主節、関係詞節、"
+                  "時を表す副詞節、理由を表す副詞節、分詞句、"
+                  "前置詞句など）。単純な一文なら、無理に分けず"
+                  "主語＋動詞を一行で説明してください。日本語で説明し、"
+                  "構造部分は全体で180字以内にしてください。")
     else:
         prompt = ("你帮助一位 CEFR B2 英语学习者读懂英文句子。\n"
                   f'句子："{sentence}"\n'
@@ -522,7 +544,8 @@ class H(BaseHTTPRequestHandler):
                                           body.get("lang", "zh")))
             elif self.path.endswith("define"):
                 self._send(200, define(str(body.get("word", "")),
-                                       body.get("sentence", "")))
+                                       body.get("sentence", ""),
+                                       body.get("lang", "zh")))
             else:
                 avoid = body.get("avoid")
                 self._send(200, generate(

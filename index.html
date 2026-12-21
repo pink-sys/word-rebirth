@@ -234,8 +234,8 @@ button.small{padding:7px 12px;font-size:12.5px}
 #gate{display:none;margin-top:8px}
 #gate.open{display:flex}
 
-/* definition language: 中文释义 / English only */
-.lang-row{display:flex;align-items:center;gap:10px;margin:18px 0 0;
+/* definition language: 中文释义 / English only / 日本語 */
+.lang-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 0;
   font:600 13px/1.4 system-ui,sans-serif;color:var(--muted)}
 .lang-toggle{display:inline-flex;background:rgba(255,253,248,.85);
   border:1px solid var(--line);border-radius:999px;padding:3px}
@@ -262,199 +262,200 @@ button.small{padding:7px 12px;font-size:12.5px}
 <header class="hero">
   <div class="eyebrow">ForgeHacks · Dec 2026 · AI + Education</div>
   <h1>Word Rebirth <span class="zh">生词重生</span></h1>
-  <p class="sub">Tap a word while reading. It comes back in a new story — sense locked, quality gate visible.</p>
+  <p class="sub" data-i18n="sub">Tap a word while reading. It comes back in a new story — sense locked, quality gate visible.</p>
   <div class="loop">
-    <div class="step"><span>01</span>Read &amp; tap a word</div>
-    <div class="step"><span>02</span>Sense gets locked</div>
-    <div class="step"><span>03</span>Reborn in a new scene</div>
-    <div class="step"><span>04</span>Missed words hurry back</div>
+    <div class="step"><span>01</span><span data-i18n="step1">Read &amp; tap a word</span></div>
+    <div class="step"><span>02</span><span data-i18n="step2">Sense gets locked</span></div>
+    <div class="step"><span>03</span><span data-i18n="step3">Reborn in a new scene</span></div>
+    <div class="step"><span>04</span><span data-i18n="step4">Missed words hurry back</span></div>
   </div>
-  <div class="lang-row"><span>Definitions · 释义语言</span>
+  <div class="lang-row"><span id="langLabel">Definitions · 释义语言</span>
     <span class="lang-toggle" role="group" aria-label="Definition language">
-      <button id="langZh" type="button">中文释义</button><button id="langEn" type="button">English only</button>
+      <button id="langZh" type="button">中文释义</button><button id="langEn" type="button">English only</button><button id="langJa" type="button">日本語</button>
     </span>
   </div>
 </header>
 
 <div class="card today-card">
-  <div class="today-label">Today's passage</div>
+  <div class="today-label" data-i18n="todayPassage">Today's passage</div>
   <div class="today-title" id="homePassageName"></div>
   <div class="today-meta" id="homePassageMeta"></div>
-  <div class="actions"><button id="startBtn">Start reading</button></div>
+  <div class="actions"><button id="startBtn" data-i18n="startReading">Start reading</button></div>
 </div>
 
 <div class="card today-card continue-card" id="continueCard" style="display:none">
-  <div class="today-label">Your story</div>
+  <div class="today-label" data-i18n="yourStory">Your story</div>
   <div class="today-title" id="continueTitle"></div>
-  <div class="today-meta">Your saved words, reborn in a new scene.</div>
-  <div class="actions"><button class="ghost" id="continueBtn">Continue story</button></div>
+  <div class="today-meta" data-i18n="continueMeta">Your saved words, reborn in a new scene.</div>
+  <div class="actions"><button class="ghost" id="continueBtn" data-i18n="continueStory">Continue story</button></div>
 </div>
 
 <div class="stat-row">
-  <button class="stat-card" id="statBank"><span class="stat-num" id="homeBankCount">0</span><span class="stat-label">Word bank</span></button>
-  <button class="stat-card" id="statMissed"><span class="stat-num missed" id="homeMissedCount">0</span><span class="stat-label">Missed — back first</span></button>
+  <button class="stat-card" id="statBank"><span class="stat-num" id="homeBankCount">0</span><span class="stat-label" data-i18n="wordBank">Word bank</span></button>
+  <button class="stat-card" id="statMissed"><span class="stat-num missed" id="homeMissedCount">0</span><span class="stat-label" data-i18n="missedBack">Missed — back first</span></button>
 </div>
 
 <div class="card" id="historyCard" style="display:none">
-  <h2>History</h2>
-  <p class="hint" style="margin:0 0 12px">Your recent generated stories — tap one to read it again. The latest 20 are kept on this device.</p>
+  <h2 data-i18n="history">History</h2>
+  <p class="hint" style="margin:0 0 12px" data-i18n="historyHint">Your recent generated stories — tap one to read it again. The latest 20 are kept on this device.</p>
   <ul id="historyList"></ul>
 </div>
 </section>
 
 <section class="view" id="view-read">
-<div class="card" id="passageCard"><h2>Today's passage <span id="passageName"></span></h2>
-<div class="read-listen-row"><button class="ghost" id="listenPassage" type="button">🔊 Listen to full text</button></div>
+<div class="card" id="passageCard"><h2><span data-i18n="todayPassage">Today's passage</span> <span id="passageName"></span></h2>
+<div class="read-listen-row"><button class="ghost" id="listenPassage" type="button" data-i18n="listenFull">🔊 Listen to full text</button></div>
 <p id="passage"></p>
 <p class="hint" id="passageHint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
-<div class="actions"><button class="gen-btn" id="genRead">Generate a new story</button> <button class="ghost" id="next">I understand this — next passage</button></div></div>
+<div class="actions"><button class="gen-btn" id="genRead" data-i18n="genStory">Generate a new story</button> <button class="ghost" id="next" data-i18n="nextPassage">I understand this — next passage</button></div></div>
 
-<div class="card" id="storyCard" style="display:none"><h2>Your words, reborn</h2>
-<div class="read-listen-row"><button class="ghost" id="listenStory" type="button">🔊 Listen to full text</button></div>
+<div class="card" id="storyCard" style="display:none"><h2 data-i18n="wordsReborn">Your words, reborn</h2>
+<div class="read-listen-row"><button class="ghost" id="listenStory" type="button" data-i18n="listenFull">🔊 Listen to full text</button></div>
 <div id="story"></div>
 <p class="hint" id="storyHint">Tap any word in the story to see what it means here; long-press a sentence for its translation.</p>
 <div id="gateWrap"><button id="gateToggle" aria-expanded="false"></button><ul id="gate"></ul></div>
-<h3>Check yourself</h3><div id="quiz"></div>
-<h3>Keep going</h3>
-<div class="actions next-actions"><button class="gen-btn" id="againBtn">Generate another story</button> <button class="ghost" id="nextPassageBtn">Read next passage</button> <button class="ghost" id="reviewBtn">Review word bank</button></div></div>
+<h3 data-i18n="checkYourself">Check yourself</h3><div id="quiz"></div>
+<h3 data-i18n="keepGoing">Keep going</h3>
+<div class="actions next-actions"><button class="gen-btn" id="againBtn" data-i18n="genAnother">Generate another story</button> <button class="ghost" id="nextPassageBtn" data-i18n="readNext">Read next passage</button> <button class="ghost" id="reviewBtn" data-i18n="reviewBank">Review word bank</button></div></div>
 </section>
 
 <section class="view" id="view-words">
-<div class="card" id="bankCard"><h2>Word bank <span id="count"></span></h2>
-<h3 class="bank-section">Learning</h3><ul id="bank"></ul>
-<div id="gradWrap" style="display:none"><h3 class="bank-section">Graduated 🎓</h3><ul id="graduated"></ul></div>
-<div class="actions"><button class="gen-btn" id="gen">Generate a new story</button>
-<button class="ghost" id="exportCsv">Export CSV</button>
-<button class="ghost" id="exportAnki">Export for Anki</button></div>
-<p class="hint">Export downloads your whole word bank (Learning + Graduated) — CSV for spreadsheets, or a tab-separated file Anki can import directly.</p></div>
+<div class="card" id="bankCard"><h2><span data-i18n="wordBank">Word bank</span> <span id="count"></span></h2>
+<h3 class="bank-section" data-i18n="learning">Learning</h3><ul id="bank"></ul>
+<div id="gradWrap" style="display:none"><h3 class="bank-section" data-i18n="graduated">Graduated 🎓</h3><ul id="graduated"></ul></div>
+<div class="actions"><button class="gen-btn" id="gen" data-i18n="genStory">Generate a new story</button>
+<button class="ghost" id="exportCsv" data-i18n="exportCsv">Export CSV</button>
+<button class="ghost" id="exportAnki" data-i18n="exportAnki">Export for Anki</button></div>
+<p class="hint" data-i18n="exportHint">Export downloads your whole word bank (Learning + Graduated) — CSV for spreadsheets, or a tab-separated file Anki can import directly.</p></div>
 </section>
 </div>
 <div id="sheet" title="Tap to dismiss"></div>
 <nav id="bottomNav" aria-label="Main">
   <div class="nav-inner">
-    <button data-view="home" class="active">Home</button>
-    <button data-view="read">Read</button>
-    <button data-view="words">Words</button>
+    <button data-view="home" class="active" data-i18n="navHome">Home</button>
+    <button data-view="read" data-i18n="navRead">Read</button>
+    <button data-view="words" data-i18n="navWords">Words</button>
   </div>
 </nav>
 <div id="pop" role="dialog" aria-hidden="true"></div>
 <div id="langOverlay" role="dialog" aria-modal="true" aria-label="Choose definition language">
   <div class="lang-card">
     <h2>Word Rebirth <span class="zh">生词重生</span></h2>
-    <p>Which language should word definitions use?<br>单词释义用哪种语言？You can switch any time on Home.</p>
+    <p>Which language should word definitions use?<br>单词释义用哪种语言？<br>単語の意味はどの言語で表示しますか？<br>You can switch any time on Home.</p>
     <div class="lang-choices">
       <button id="chooseZh" type="button">中文释义</button>
       <button id="chooseEn" type="button" class="ghost">English only</button>
+      <button id="chooseJa" type="button" class="ghost">日本語</button>
     </div>
   </div>
 </div>
 
 <script>
 const DICT1={
- charge:{pos:"n.",sense:"a fee or price",zh:"收费、费用",locked:"NOT electricity, NOT an accusation"},
- reluctant:{pos:"adj.",sense:"unwilling",zh:"不情愿的"},
- allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出"},
- inevitable:{pos:"adj.",sense:"certain to happen",zh:"不可避免的"},
- subtle:{pos:"adj.",sense:"not obvious, delicate",zh:"微妙的、不易察觉的"}};
+ charge:{pos:"n.",sense:"a fee or price",zh:"收费、费用",ja:"料金",locked:"NOT electricity, NOT an accusation"},
+ reluctant:{pos:"adj.",sense:"unwilling",zh:"不情愿的",ja:"気が進まない"},
+ allocate:{pos:"v.",sense:"to distribute for a purpose",zh:"分配、拨出",ja:"割り当てる"},
+ inevitable:{pos:"adj.",sense:"certain to happen",zh:"不可避免的",ja:"避けられない"},
+ subtle:{pos:"adj.",sense:"not obvious, delicate",zh:"微妙的、不易察觉的",ja:"微妙な、気づきにくい"}};
 // Built-in mini dictionary for the rest of the passage, so common words
 // answer instantly; anything missing goes to the server define API,
 // which reads the sense from the sentence. Senses here are the ones
 // these words carry in this passage.
 const LOCAL1={
- campus:{pos:"n.",sense:"the land and buildings of a school",zh:"校园"},
- print:{pos:"v.",sense:"to put words or pictures on paper",zh:"打印"},
- shop:{pos:"n.",sense:"a small store",zh:"小店"},
- used:{pos:"v.",sense:"did something regularly in the past (used to)",zh:"过去常常"},
- free:{pos:"adj.",sense:"costing nothing",zh:"免费的"},
- students:{pos:"n.",sense:"people who study at a school",zh:"学生"},
- last:{pos:"adj.",sense:"most recent",zh:"上一个的"},
- month:{pos:"n.",sense:"one of the twelve parts of a year",zh:"月"},
- introduced:{pos:"v.",sense:"brought in something new",zh:"引入、推出"},
- small:{pos:"adj.",sense:"little in size or amount",zh:"小的"},
- every:{pos:"det.",sense:"each one, without exception",zh:"每一"},
- page:{pos:"n.",sense:"one side of a sheet of paper",zh:"页"},
- many:{pos:"det.",sense:"a large number of",zh:"许多"},
- pay:{pos:"v.",sense:"to give money for something",zh:"付费"},
- first:{pos:"adv.",sense:"at the beginning",zh:"起初"},
- library:{pos:"n.",sense:"a place where books are kept for reading",zh:"图书馆"},
- decided:{pos:"v.",sense:"chose after thinking",zh:"决定"},
- monthly:{pos:"adj.",sense:"happening every month",zh:"每月的"},
- printing:{pos:"n.",sense:"the act of printing pages",zh:"打印"},
- budget:{pos:"n.",sense:"money set aside for a purpose",zh:"预算"},
- each:{pos:"det.",sense:"every one separately",zh:"每个"},
- class:{pos:"n.",sense:"a group of students taught together",zh:"班级"},
- change:{pos:"n.",sense:"the act of becoming different",zh:"变化"},
- felt:{pos:"v.",sense:"seemed; gave a feeling",zh:"让人觉得"},
- paper:{pos:"n.",sense:"material used for writing and printing",zh:"纸"},
- ink:{pos:"n.",sense:"coloured liquid used for printing",zh:"墨"},
- cost:{pos:"v.",sense:"to have a price",zh:"花费、价钱为"},
- more:{pos:"adv.",sense:"a larger amount",zh:"更多"},
- year:{pos:"n.",sense:"twelve months",zh:"年"},
- old:{pos:"adj.",sense:"not new; used for a long time",zh:"旧的"},
- machines:{pos:"n.",sense:"devices that do work",zh:"机器"},
- broke:{pos:"v.",sense:"stopped working (break down)",zh:"出故障"},
- down:{pos:"adv.",sense:"part of 'break down': stop working",zh:"（与 break 连用）故障"},
- almost:{pos:"adv.",sense:"nearly, but not quite",zh:"几乎"},
- week:{pos:"n.",sense:"seven days",zh:"周"},
- still:{pos:"adv.",sense:"even so; up to now",zh:"仍然、不过"},
- problem:{pos:"n.",sense:"a difficulty",zh:"问题"},
- remained:{pos:"v.",sense:"stayed; continued to exist",zh:"仍然存在"},
- only:{pos:"adv.",sense:"just; no more than",zh:"只"},
- few:{pos:"det.",sense:"a small number of",zh:"几、少数"},
- pages:{pos:"n.",sense:"sheets of paper in a document",zh:"页（复数）"},
- ended:{pos:"v.",sense:"finished in a particular state (end up)",zh:"最终"},
- same:{pos:"adj.",sense:"not different",zh:"相同的"},
- those:{pos:"pron.",sense:"the people or things mentioned",zh:"那些（人）"},
- hundreds:{pos:"n.",sense:"several hundred",zh:"几百"},
- nobody:{pos:"pron.",sense:"no person",zh:"没有人"},
- noticed:{pos:"v.",sense:"saw and became aware of",zh:"注意到"},
- until:{pos:"conj.",sense:"up to the time when",zh:"直到"},
- bills:{pos:"n.",sense:"papers asking for payment",zh:"账单"},
- arrived:{pos:"v.",sense:"came; were delivered",zh:"到达、寄到"}};
+ campus:{pos:"n.",sense:"the land and buildings of a school",zh:"校园",ja:"キャンパス"},
+ print:{pos:"v.",sense:"to put words or pictures on paper",zh:"打印",ja:"印刷する"},
+ shop:{pos:"n.",sense:"a small store",zh:"小店",ja:"小さな店"},
+ used:{pos:"v.",sense:"did something regularly in the past (used to)",zh:"过去常常",ja:"以前はよく〜した（used to）"},
+ free:{pos:"adj.",sense:"costing nothing",zh:"免费的",ja:"無料の"},
+ students:{pos:"n.",sense:"people who study at a school",zh:"学生",ja:"学生"},
+ last:{pos:"adj.",sense:"most recent",zh:"上一个的",ja:"前の"},
+ month:{pos:"n.",sense:"one of the twelve parts of a year",zh:"月",ja:"月"},
+ introduced:{pos:"v.",sense:"brought in something new",zh:"引入、推出",ja:"導入した"},
+ small:{pos:"adj.",sense:"little in size or amount",zh:"小的",ja:"小さい"},
+ every:{pos:"det.",sense:"each one, without exception",zh:"每一",ja:"どの〜も、毎〜"},
+ page:{pos:"n.",sense:"one side of a sheet of paper",zh:"页",ja:"ページ"},
+ many:{pos:"det.",sense:"a large number of",zh:"许多",ja:"多くの"},
+ pay:{pos:"v.",sense:"to give money for something",zh:"付费",ja:"支払う"},
+ first:{pos:"adv.",sense:"at the beginning",zh:"起初",ja:"最初は"},
+ library:{pos:"n.",sense:"a place where books are kept for reading",zh:"图书馆",ja:"図書館"},
+ decided:{pos:"v.",sense:"chose after thinking",zh:"决定",ja:"決めた"},
+ monthly:{pos:"adj.",sense:"happening every month",zh:"每月的",ja:"毎月の"},
+ printing:{pos:"n.",sense:"the act of printing pages",zh:"打印",ja:"印刷"},
+ budget:{pos:"n.",sense:"money set aside for a purpose",zh:"预算",ja:"予算"},
+ each:{pos:"det.",sense:"every one separately",zh:"每个",ja:"それぞれの"},
+ class:{pos:"n.",sense:"a group of students taught together",zh:"班级",ja:"クラス"},
+ change:{pos:"n.",sense:"the act of becoming different",zh:"变化",ja:"変化"},
+ felt:{pos:"v.",sense:"seemed; gave a feeling",zh:"让人觉得",ja:"〜のように感じられた"},
+ paper:{pos:"n.",sense:"material used for writing and printing",zh:"纸",ja:"紙"},
+ ink:{pos:"n.",sense:"coloured liquid used for printing",zh:"墨",ja:"インク"},
+ cost:{pos:"v.",sense:"to have a price",zh:"花费、价钱为",ja:"費用がかかる"},
+ more:{pos:"adv.",sense:"a larger amount",zh:"更多",ja:"より多く"},
+ year:{pos:"n.",sense:"twelve months",zh:"年",ja:"年"},
+ old:{pos:"adj.",sense:"not new; used for a long time",zh:"旧的",ja:"古い"},
+ machines:{pos:"n.",sense:"devices that do work",zh:"机器",ja:"機械"},
+ broke:{pos:"v.",sense:"stopped working (break down)",zh:"出故障",ja:"故障した"},
+ down:{pos:"adv.",sense:"part of 'break down': stop working",zh:"（与 break 连用）故障",ja:"故障して（break down）"},
+ almost:{pos:"adv.",sense:"nearly, but not quite",zh:"几乎",ja:"ほとんど"},
+ week:{pos:"n.",sense:"seven days",zh:"周",ja:"週"},
+ still:{pos:"adv.",sense:"even so; up to now",zh:"仍然、不过",ja:"それでも"},
+ problem:{pos:"n.",sense:"a difficulty",zh:"问题",ja:"問題"},
+ remained:{pos:"v.",sense:"stayed; continued to exist",zh:"仍然存在",ja:"残っていた"},
+ only:{pos:"adv.",sense:"just; no more than",zh:"只",ja:"〜だけ"},
+ few:{pos:"det.",sense:"a small number of",zh:"几、少数",ja:"少数の"},
+ pages:{pos:"n.",sense:"sheets of paper in a document",zh:"页（复数）",ja:"ページ"},
+ ended:{pos:"v.",sense:"finished in a particular state (end up)",zh:"最终",ja:"最終的に〜になった"},
+ same:{pos:"adj.",sense:"not different",zh:"相同的",ja:"同じ"},
+ those:{pos:"pron.",sense:"the people or things mentioned",zh:"那些（人）",ja:"それらの（人）"},
+ hundreds:{pos:"n.",sense:"several hundred",zh:"几百",ja:"数百"},
+ nobody:{pos:"pron.",sense:"no person",zh:"没有人",ja:"誰も〜ない"},
+ noticed:{pos:"v.",sense:"saw and became aware of",zh:"注意到",ja:"気づいた"},
+ until:{pos:"conj.",sense:"up to the time when",zh:"直到",ja:"〜まで"},
+ bills:{pos:"n.",sense:"papers asking for payment",zh:"账单",ja:"請求書"},
+ arrived:{pos:"v.",sense:"came; were delivered",zh:"到达、寄到",ja:"届いた"}};
 const SENTENCES1=[
- {en:"The campus print shop used to be free for students, but last month it introduced a small charge for every page.",zh:"校园打印店以前对学生免费，但上个月开始每页收取一小笔费用。"},
- {en:"Many students were reluctant to pay at first, so the library decided to allocate a monthly printing budget to each class.",zh:"起初很多学生不愿意付费，于是图书馆决定给每个班级分配每月的打印预算。"},
- {en:"The change felt inevitable: paper and ink cost more every year, and the old machines broke down almost every week.",zh:"这一变化似乎不可避免：纸和墨每年都更贵，老机器几乎每周都出故障。"},
- {en:"Still, a subtle problem remained.",zh:"不过，一个不易察觉的问题仍然存在。"},
- {en:"Students who printed only a few pages each month ended up paying the same as those who printed hundreds, and nobody had noticed until the first bills arrived.",zh:"每月只打印几页的学生，最后付的钱和打印几百页的一样多，直到第一批账单寄到，才有人注意到。"}];
+ {en:"The campus print shop used to be free for students, but last month it introduced a small charge for every page.",zh:"校园打印店以前对学生免费，但上个月开始每页收取一小笔费用。",ja:"キャンパスの印刷店は以前学生には無料でしたが、先月から1ページごとに少額の料金がかかるようになりました。"},
+ {en:"Many students were reluctant to pay at first, so the library decided to allocate a monthly printing budget to each class.",zh:"起初很多学生不愿意付费，于是图书馆决定给每个班级分配每月的打印预算。",ja:"多くの学生は最初は支払うのを嫌がったので、図書館は各クラスに毎月の印刷予算を割り当てることにしました。"},
+ {en:"The change felt inevitable: paper and ink cost more every year, and the old machines broke down almost every week.",zh:"这一变化似乎不可避免：纸和墨每年都更贵，老机器几乎每周都出故障。",ja:"その変化は避けられないように感じられました。紙とインクは毎年値上がりし、古い機械はほぼ毎週故障していたからです。"},
+ {en:"Still, a subtle problem remained.",zh:"不过，一个不易察觉的问题仍然存在。",ja:"それでも、気づきにくい問題が残っていました。"},
+ {en:"Students who printed only a few pages each month ended up paying the same as those who printed hundreds, and nobody had noticed until the first bills arrived.",zh:"每月只打印几页的学生，最后付的钱和打印几百页的一样多，直到第一批账单寄到，才有人注意到。",ja:"毎月数ページしか印刷しない学生が、数百ページ印刷する学生と同じ金額を払うことになり、最初の請求書が届くまで誰も気づいていませんでした。"}];
 
 const PASSAGES=[
  {name:"The campus print shop",dict:DICT1,local:LOCAL1,sentences:SENTENCES1},
  {name:"At the city library",
   dict:{
-   reserve:{pos:"v.",sense:"to book something in advance",zh:"预订、预约",locked:"book in advance, NOT keep in general"},
-   overdue:{pos:"adj.",sense:"not returned by the expected date",zh:"逾期未还的"},
-   renew:{pos:"v.",sense:"to extend the borrowing period",zh:"续借",locked:"extend the loan, NOT make new again"},
-   catalog:{pos:"n.",sense:"an organised list of items in a collection",zh:"目录、检索目录"},
-   fragile:{pos:"adj.",sense:"easily broken or damaged",zh:"易碎的、脆弱的"}},
+   reserve:{pos:"v.",sense:"to book something in advance",zh:"预订、预约",ja:"予約する",locked:"book in advance, NOT keep in general"},
+   overdue:{pos:"adj.",sense:"not returned by the expected date",zh:"逾期未还的",ja:"返却期限を過ぎた"},
+   renew:{pos:"v.",sense:"to extend the borrowing period",zh:"续借",ja:"貸出を延長する",locked:"extend the loan, NOT make new again"},
+   catalog:{pos:"n.",sense:"an organised list of items in a collection",zh:"目录、检索目录",ja:"目録"},
+   fragile:{pos:"adj.",sense:"easily broken or damaged",zh:"易碎的、脆弱的",ja:"壊れやすい"}},
   local:{
-   librarian:{pos:"n.",sense:"a person who works in a library",zh:"图书管理员"},
-   novels:{pos:"n.",sense:"long stories in book form",zh:"小说"},
-   borrow:{pos:"v.",sense:"to take and use for a time, then return",zh:"借"},
-   exhibitions:{pos:"n.",sense:"public displays of objects",zh:"展览"}},
+   librarian:{pos:"n.",sense:"a person who works in a library",zh:"图书管理员",ja:"図書館員"},
+   novels:{pos:"n.",sense:"long stories in book form",zh:"小说",ja:"小説"},
+   borrow:{pos:"v.",sense:"to take and use for a time, then return",zh:"借",ja:"借りる"},
+   exhibitions:{pos:"n.",sense:"public displays of objects",zh:"展览",ja:"展示"}},
   sentences:[
-   {en:"On Monday morning, Lin went to the city library to reserve a seat near the window, because the reading room filled up before nine.",zh:"周一上午，林去市图书馆预订靠窗的座位，因为阅览室九点前就坐满了。"},
-   {en:"At the desk, the librarian reminded her that two novels were overdue, so she could not borrow anything new until she returned them.",zh:"在服务台，图书管理员提醒她有两本小说已经逾期未还，所以在归还之前她不能再借新书。"},
-   {en:"She asked whether she could renew one book online, and the librarian showed her how to extend the date with two taps.",zh:"她问能不能在网上续借其中一本，图书管理员给她演示了点两下就能延期。"},
-   {en:"While searching the catalog for a book about local history, Lin noticed that several old maps were missing from the list.",zh:"在目录里查找一本关于本地历史的书时，林注意到有几张旧地图不在清单上。"},
-   {en:"The maps were fragile, so the library kept them in a glass case and only brought them out for special exhibitions.",zh:"这些地图很脆弱，所以图书馆把它们放在玻璃柜里，只在特别展览时才拿出来。"}]},
+   {en:"On Monday morning, Lin went to the city library to reserve a seat near the window, because the reading room filled up before nine.",zh:"周一上午，林去市图书馆预订靠窗的座位，因为阅览室九点前就坐满了。",ja:"月曜の朝、リンは窓際の席を予約するために市立図書館へ行きました。閲覧室は9時前に満席になってしまうからです。"},
+   {en:"At the desk, the librarian reminded her that two novels were overdue, so she could not borrow anything new until she returned them.",zh:"在服务台，图书管理员提醒她有两本小说已经逾期未还，所以在归还之前她不能再借新书。",ja:"カウンターで、図書館員は小説2冊が返却期限を過ぎていると彼女に知らせました。そのため、返却するまで新しい本は借りられませんでした。"},
+   {en:"She asked whether she could renew one book online, and the librarian showed her how to extend the date with two taps.",zh:"她问能不能在网上续借其中一本，图书管理员给她演示了点两下就能延期。",ja:"彼女は1冊をオンラインで延長できるか尋ね、図書館員は2回タップするだけで期限を延ばせることを見せてくれました。"},
+   {en:"While searching the catalog for a book about local history, Lin noticed that several old maps were missing from the list.",zh:"在目录里查找一本关于本地历史的书时，林注意到有几张旧地图不在清单上。",ja:"地元の歴史についての本を目録で探している間、リンは古い地図数点がリストにないことに気づきました。"},
+   {en:"The maps were fragile, so the library kept them in a glass case and only brought them out for special exhibitions.",zh:"这些地图很脆弱，所以图书馆把它们放在玻璃柜里，只在特别展览时才拿出来。",ja:"その地図は壊れやすかったため、図書館はガラスケースに保管し、特別な展示のときだけ取り出していました。"}]},
  {name:"A trip to Chengdu",
   dict:{
-   itinerary:{pos:"n.",sense:"a plan of a journey, with times and places",zh:"行程表、旅行计划"},
-   departure:{pos:"n.",sense:"the act of leaving a place",zh:"出发、离开",locked:"leaving, NOT arriving"},
-   luggage:{pos:"n.",sense:"bags and suitcases you take when travelling",zh:"行李"},
-   landmark:{pos:"n.",sense:"a famous building or place that is easy to recognise",zh:"地标、著名景点"},
-   wander:{pos:"v.",sense:"to walk slowly without a fixed direction",zh:"漫步、闲逛",locked:"strolling on purpose, NOT being lost"}},
+   itinerary:{pos:"n.",sense:"a plan of a journey, with times and places",zh:"行程表、旅行计划",ja:"旅行日程表"},
+   departure:{pos:"n.",sense:"the act of leaving a place",zh:"出发、离开",ja:"出発",locked:"leaving, NOT arriving"},
+   luggage:{pos:"n.",sense:"bags and suitcases you take when travelling",zh:"行李",ja:"荷物"},
+   landmark:{pos:"n.",sense:"a famous building or place that is easy to recognise",zh:"地标、著名景点",ja:"名所、ランドマーク"},
+   wander:{pos:"v.",sense:"to walk slowly without a fixed direction",zh:"漫步、闲逛",ja:"ぶらぶら歩く",locked:"strolling on purpose, NOT being lost"}},
   local:{
-   locker:{pos:"n.",sense:"a small cupboard where you can leave things safely",zh:"储物柜"},
-   lanterns:{pos:"n.",sense:"lamps with a cover, often hung up for decoration",zh:"灯笼"},
-   narrow:{pos:"adj.",sense:"not wide",zh:"狭窄的"}},
+   locker:{pos:"n.",sense:"a small cupboard where you can leave things safely",zh:"储物柜",ja:"ロッカー"},
+   lanterns:{pos:"n.",sense:"lamps with a cover, often hung up for decoration",zh:"灯笼",ja:"提灯"},
+   narrow:{pos:"adj.",sense:"not wide",zh:"狭窄的",ja:"狭い"}},
   sentences:[
-   {en:"Before leaving for Chengdu, Mei printed her itinerary and checked the train times one last time.",zh:"出发去成都之前，梅把行程表打印出来，又最后核对了一遍火车时刻。"},
-   {en:"At the station, a screen showed that her departure would be forty minutes late because of heavy rain.",zh:"在车站，屏幕显示由于大雨，她的出发时间要推迟四十分钟。"},
-   {en:"She left her luggage in a locker and bought a bowl of noodles while she waited.",zh:"她把行李寄存在储物柜里，等待时买了一碗面。"},
-   {en:"When she finally arrived, the first landmark she visited was an old bridge covered in red lanterns.",zh:"终于到达后，她参观的第一个地标是一座挂满红灯笼的古桥。"},
-   {en:"In the evening, she decided to wander through the narrow streets without a map, stopping whenever a small shop caught her eye.",zh:"晚上，她决定不带地图在狭窄的街道里漫步，看到感兴趣的小店就停下来。"}]}];
+   {en:"Before leaving for Chengdu, Mei printed her itinerary and checked the train times one last time.",zh:"出发去成都之前，梅把行程表打印出来，又最后核对了一遍火车时刻。",ja:"成都へ出発する前に、メイは旅行日程表を印刷し、列車の時刻を最後にもう一度確認しました。"},
+   {en:"At the station, a screen showed that her departure would be forty minutes late because of heavy rain.",zh:"在车站，屏幕显示由于大雨，她的出发时间要推迟四十分钟。",ja:"駅では、大雨のため出発が40分遅れると画面に表示されていました。"},
+   {en:"She left her luggage in a locker and bought a bowl of noodles while she waited.",zh:"她把行李寄存在储物柜里，等待时买了一碗面。",ja:"彼女は荷物をロッカーに預け、待つ間に麺を一杯買いました。"},
+   {en:"When she finally arrived, the first landmark she visited was an old bridge covered in red lanterns.",zh:"终于到达后，她参观的第一个地标是一座挂满红灯笼的古桥。",ja:"ようやく到着したとき、最初に訪れた名所は赤い提灯で飾られた古い橋でした。"},
+   {en:"In the evening, she decided to wander through the narrow streets without a map, stopping whenever a small shop caught her eye.",zh:"晚上，她决定不带地图在狭窄的街道里漫步，看到感兴趣的小店就停下来。",ja:"夕方、彼女は地図なしで狭い通りをぶらぶら歩くことにし、気になる小さな店があるたびに立ち止まりました。"}]}];
 let passageIdx=Math.min(PASSAGES.length-1,
  Math.max(0,+localStorage.getItem("wr-passage")||0));
 let DICT,LOCAL,SENTENCES;
@@ -469,26 +470,76 @@ function setPassage(i){
 }
 function nextPassage(){
  hidePop();setPassage(passageIdx+1);setReadMode("passage");showView("read");
- show(`New passage: ${PASSAGES[passageIdx].name}. Your word bank is untouched — tap the new dotted words to add them.`);
+ show(L(`New passage: ${PASSAGES[passageIdx].name}. Your word bank is untouched — tap the new dotted words to add them.`,
+  `新しい文章：${PASSAGES[passageIdx].name}。単語帳はそのままです。新しい点線の単語をタップして追加してください。`));
 }
 
 // Definition language: "zh" shows Chinese glosses + sentence
 // translation; "en" (English only) hides every Chinese gloss and
-// long-press restates the sentence in simpler English instead, for
-// readers who do not read Chinese. Chosen on first open, switchable
-// on Home, kept in localStorage.
+// long-press restates the sentence in simpler English; "ja" shows
+// Japanese glosses, a Japanese sentence translation and structure
+// breakdown, and Japanese UI copy (no Chinese anywhere on screen).
+// Chosen on first open, switchable on Home, kept in localStorage.
 let lang=localStorage.getItem("wr-lang");
-if(lang!=="zh"&&lang!=="en")lang=null; // null = not chosen yet
+if(lang!=="zh"&&lang!=="en"&&lang!=="ja")lang=null; // null = not chosen yet
 const glossLang=()=>lang||"zh"; // Chinese until the first choice is made
+const L=(en,ja)=>glossLang()==="ja"?ja:en; // UI copy: Japanese or English
+const I18N={
+ sub:["Tap a word while reading. It comes back in a new story — sense locked, quality gate visible.",
+  "読んでいる途中で単語をタップ。その単語が新しい物語に戻ってきます — 意味は固定され、品質チェックも見えます。"],
+ step1:["Read & tap a word","読んで単語をタップ"],
+ step2:["Sense gets locked","意味が固定される"],
+ step3:["Reborn in a new scene","新しい場面で再生"],
+ step4:["Missed words hurry back","間違えた単語がすぐ戻る"],
+ todayPassage:["Today's passage","今日の文章"],
+ startReading:["Start reading","読む"],
+ yourStory:["Your story","あなたの物語"],
+ continueMeta:["Your saved words, reborn in a new scene.","保存した単語が新しい場面で再生します。"],
+ continueStory:["Continue story","物語の続きを読む"],
+ wordBank:["Word bank","単語帳"],
+ missedBack:["Missed — back first","間違えた単語 — 先に戻る"],
+ history:["History","履歴"],
+ historyHint:["Your recent generated stories — tap one to read it again. The latest 20 are kept on this device.",
+  "最近生成した物語です。タップするともう一度読めます。最新20件をこの端末に保存しています。"],
+ listenFull:["🔊 Listen to full text","🔊 全文を聞く"],
+ genStory:["Generate a new story","新しい物語を作る"],
+ nextPassage:["I understand this — next passage","理解できた — 次の文章へ"],
+ wordsReborn:["Your words, reborn","単語が再生しました"],
+ checkYourself:["Check yourself","理解チェック"],
+ keepGoing:["Keep going","続ける"],
+ genAnother:["Generate another story","もう一つ物語を作る"],
+ readNext:["Read next passage","次の文章を読む"],
+ reviewBank:["Review word bank","単語帳を見直す"],
+ learning:["Learning","学習中"],
+ graduated:["Graduated 🎓","卒業 🎓"],
+ exportCsv:["Export CSV","CSVを書き出す"],
+ exportAnki:["Export for Anki","Anki用に書き出す"],
+ exportHint:["Export downloads your whole word bank (Learning + Graduated) — CSV for spreadsheets, or a tab-separated file Anki can import directly.",
+  "単語帳全体（学習中＋卒業）をダウンロードします。CSVは表計算ソフト用、タブ区切りファイルはAnkiに直接取り込めます。"],
+ navHome:["Home","ホーム"],navRead:["Read","読む"],navWords:["Words","単語"]};
 function applyLang(){
- const en=glossLang()==="en";
- $("langZh").classList.toggle("active",!en);
+ const mode=glossLang(),en=mode==="en",ja=mode==="ja";
+ $("langZh").classList.toggle("active",mode==="zh");
  $("langEn").classList.toggle("active",en);
- $("passageHint").textContent="Tap any word to see what it means here. "
+ $("langJa").classList.toggle("active",ja);
+ $("langLabel").textContent=ja?"Definitions · 意味の言語"
+  :en?"Definitions":"Definitions · 释义语言";
+ // Brand subtitle follows the language; in Japanese mode no Chinese
+ // copy remains on screen.
+ document.querySelectorAll("h1 .zh,.lang-card .zh").forEach(el=>
+  el.textContent=ja?"単語の再生":"生词重生");
+ document.title=ja?"Word Rebirth — 単語の再生":"Word Rebirth — 生词重生";
+ document.querySelectorAll("[data-i18n]").forEach(el=>{
+  const t=I18N[el.dataset.i18n];if(t)el.textContent=ja?t[1]:t[0];});
+ $("passageHint").textContent=ja
+  ?"単語をタップすると、ここでの意味が分かります。点線の単語は自動で保存され、その他の単語は「追加」をタップしたときだけ単語帳に入ります。文を長押しすると翻訳と文の構造が表示されます。"
+  :"Tap any word to see what it means here. "
   +"Dotted words save automatically; others join your word bank only "
   +"if you tap “Add”. Long-press a sentence for "
   +(en?"it in simpler English.":"its translation.");
- $("storyHint").textContent="Tap any word in the story to see what it "
+ $("storyHint").textContent=ja
+  ?"物語の中の単語をタップすると、ここでの意味が分かります。文を長押しすると翻訳と文の構造が表示されます。"
+  :"Tap any word in the story to see what it "
   +"means here; long-press a sentence for "
   +(en?"it in simpler English.":"its translation.");
 }
@@ -496,7 +547,7 @@ function setLang(l){
  lang=l;
  try{localStorage.setItem("wr-lang",l);}catch(e){}
  $("langOverlay").classList.remove("open");
- hidePop();applyLang();renderBank(); // bank glosses + history dates follow
+ stopFullRead();hidePop();applyLang();renderBank(); // glosses + history follow
 }
 let bank=JSON.parse(localStorage.getItem("wr-bank")||"[]");
 // Graduation: streak = correct answers in a row; 3 in a row (or the
@@ -558,31 +609,32 @@ function setReadMode(mode){ // passage XOR story inside Read: never stack
 function renderHome(){
  const p=PASSAGES[passageIdx];
  $("homePassageName").textContent=p.name;
- $("homePassageMeta").textContent=
-  `${Object.keys(p.dict).length} target words · B2 · tap words as you read`;
+ $("homePassageMeta").textContent=glossLang()==="ja"
+  ?`対象単語 ${Object.keys(p.dict).length} 個 · B2 · 読みながら単語をタップ`
+  :`${Object.keys(p.dict).length} target words · B2 · tap words as you read`;
  $("homeBankCount").textContent=learningWords().length;
  $("homeMissedCount").textContent=learningWords().filter(b=>b.wrong).length;
  $("continueCard").style.display=hasStory?"block":"none";
- if(hasStory)$("continueTitle").textContent=storyTitle||"Your words, reborn";
+ if(hasStory)$("continueTitle").textContent=storyTitle||L("Your words, reborn","単語が再生しました");
  renderHistory();
 }
 function renderHistory(){
  $("historyCard").style.display=history.length?"block":"none";
  $("historyList").innerHTML=history.map(h=>{
   const d=new Date(h.date);
-  const locale=glossLang()==="en"?"en-US":undefined;
+  const locale=glossLang()==="en"?"en-US":glossLang()==="ja"?"ja-JP":undefined;
   const when=isNaN(d)?"":d.toLocaleDateString(locale,{month:"short",day:"numeric",year:"numeric"})
    +" · "+d.toLocaleTimeString(locale,{hour:"numeric",minute:"2-digit"});
   const n=(h.words||Object.keys(h.counts||{})).length;
   return `<li><button class="history-open" data-open="${esc(h.id)}">
-   <span class="history-title">${esc(h.title||"Your words, reborn")}</span>
-   <span class="history-meta">${esc(when)} · ${n} target word${n===1?"":"s"}${h.scene?" · "+esc(h.scene):""} · quality gate ${h.gatePassed?"✓ passed":"✗ not fully passed"}</span></button>
-   <button class="ghost history-del" data-del="${esc(h.id)}" aria-label="Delete this story from history">Delete</button></li>`;}).join("");
+   <span class="history-title">${esc(h.title||L("Your words, reborn","単語が再生しました"))}</span>
+   <span class="history-meta">${esc(when)} · ${glossLang()==="ja"?`${n} 個の対象単語`:`${n} target word${n===1?"":"s"}`}${h.scene?" · "+esc(h.scene):""} · ${glossLang()==="ja"?"品質チェック":"quality gate"} ${h.gatePassed?"✓ "+L("passed","合格"):"✗ "+L("not fully passed","完全には合格せず")}</span></button>
+   <button class="ghost history-del" data-del="${esc(h.id)}" aria-label="Delete this story from history">${L("Delete","削除")}</button></li>`;}).join("");
  $("historyList").querySelectorAll("[data-open]").forEach(b=>
   b.onclick=()=>openHistory(b.dataset.open));
  $("historyList").querySelectorAll("[data-del]").forEach(b=>
   b.onclick=()=>{history=history.filter(h=>h.id!==b.dataset.del);
-   persistHistory();renderHome();show("Removed from history.");});
+   persistHistory();renderHome();show(L("Removed from history.","履歴から削除しました。"));});
 }
 function openHistory(id){
  const entry=history.find(h=>h.id===id);if(!entry)return;
@@ -616,7 +668,7 @@ function bindReading(root,useLocal){
    // Preset passage sentences carry a pre-written translation: show it
    // at once, and let translateSentence fill in the structure breakdown.
    translateSentence(el.dataset.en,el,x,
-    glossLang()==="zh"?el.dataset.zh:null);},550);};
+    glossLang()==="zh"?el.dataset.zh:glossLang()==="ja"?(el.dataset.ja||null):null);},550);};
   const end=()=>{clearTimeout(t);if(fired)suppressClickUntil=Date.now()+700;};
   el.addEventListener("pointerdown",start);
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,end));});
@@ -627,7 +679,7 @@ function refreshSavedMarks(){
 }
 function renderPassage(){
  $("passage").innerHTML=SENTENCES.map(s=>
-  `<span class="sent" data-en="${esc(s.en)}" data-zh="${esc(s.zh)}">${tokenize(s.en)}</span>`
+  `<span class="sent" data-en="${esc(s.en)}" data-zh="${esc(s.zh)}" data-ja="${esc(s.ja||"")}">${tokenize(s.en)}</span>`
  ).join(" ");
  bindReading($("passage"),true);
 }
@@ -716,7 +768,7 @@ async function speak(text,btn){
   await audio.play();
  }catch(e){
   if(!speakLocal(text))
-   show("Couldn't play the pronunciation just now — check your connection and tap Listen again.");
+   show(L("Couldn't play the pronunciation just now — check your connection and tap Listen again.","発音を再生できませんでした。接続を確認して、もう一度タップしてください。"));
  }finally{
   if(btn){btn.disabled=false;btn.textContent=label;}}}
 
@@ -733,7 +785,7 @@ function stopFullRead(){
  document.querySelectorAll(".sent.reading")
   .forEach(el=>el.classList.remove("reading"));
  ["listenPassage","listenStory"].forEach(id=>{
-  const b=$(id);if(b)b.textContent="🔊 Listen to full text";});
+  const b=$(id);if(b)b.textContent=L("🔊 Listen to full text","🔊 全文を聞く");});
  const r=fullRead.resolve;fullRead.resolve=null;
  if(r)r();}
 function ttsChunks(text){ // proxy caps text at 500 chars
@@ -774,7 +826,7 @@ async function startFullRead(rootId,btn){
  const root=$(rootId);
  const sents=[...root.querySelectorAll(".sent")]
   .filter(el=>(el.dataset.en||"").trim());
- if(!sents.length)return show("Nothing to read aloud here yet.");
+ if(!sents.length)return show(L("Nothing to read aloud here yet.","ここにはまだ読み上げるものがありません。"));
  hidePop();
  if(currentAudio){currentAudio.pause();currentAudio=null;}
  if(canSpeak)speechSynthesis.cancel();
@@ -782,7 +834,7 @@ async function startFullRead(rootId,btn){
  fullRead.active=true;
  // One Audio element created in the tap gesture, reused per sentence.
  const audio=new Audio();fullRead.audio=audio;currentAudio=audio;
- btn.textContent="⏹ Stop";
+ btn.textContent=L("⏹ Stop","⏹ 停止");
  const queue=[];
  sents.forEach(el=>ttsChunks(el.dataset.en.trim())
   .forEach(text=>queue.push({el,text})));
@@ -805,7 +857,7 @@ async function startFullRead(rootId,btn){
   }
  }catch(e){
   if(token===fullRead.token)
-   show("Couldn't read the full text just now — check your connection and tap Listen again.");
+   show(L("Couldn't read the full text just now — check your connection and tap Listen again.","全文を読み上げられませんでした。接続を確認して、もう一度タップしてください。"));
  }finally{
   if(token===fullRead.token)stopFullRead();}}
 const listenBtnHtml=label=>
@@ -816,42 +868,46 @@ function showPop(w,d,el,state,context){
  // state: "saved" (just auto-saved target), "already", or "add"
  // (non-target word: joins the bank only when the button is tapped).
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span><span class="pop-pos">${esc(d.pos||"")}</span>${listenBtnHtml("🔊 Listen")}</div>`+
+ const mode=glossLang();
+ const gloss=mode==="zh"?d.zh:mode==="ja"?d.ja:"";
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span><span class="pop-pos">${esc(d.pos||"")}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く"))}</div>`+
   `<div class="pop-sense">${esc(d.sense)}</div>`+
-  (glossLang()==="zh"&&d.zh?`<div class="pop-zh">${esc(d.zh)}</div>`:"")+
-  (d.locked?`<div class="pop-locked">Sense locked: ${esc(d.locked)}</div>`:"")+
+  (gloss?`<div class="pop-zh">${esc(gloss)}</div>`:"")+
+  (d.locked?`<div class="pop-locked">${L("Sense locked","意味を固定")}: ${esc(d.locked)}</div>`:"")+
   (state==="add"
-   ?`<div class="pop-add"><button id="popAdd">Add to word bank</button></div>`
-   :`<div class="pop-saved">${state==="graduated"?"Graduated 🎓 — restore it in Words to learn it again":state==="already"?"Already in your word bank ✓":"Saved to your word bank ✓"}</div>`);
+   ?`<div class="pop-add"><button id="popAdd">${L("Add to word bank","単語帳に追加")}</button></div>`
+   :`<div class="pop-saved">${state==="graduated"?L("Graduated 🎓 — restore it in Words to learn it again","卒業しました 🎓 — 「単語」で戻すとまた学習できます"):state==="already"?L("Already in your word bank ✓","すでに単語帳にあります ✓"):L("Saved to your word bank ✓","単語帳に保存しました ✓")}</div>`);
  placePop(el);bindPopListen(w);
  const btn=$("popAdd");
  if(btn)btn.onclick=()=>{
   if(!bank.some(b=>b.word===w))
-   bank.push({word:w,pos:d.pos||"",sense:d.sense,zh:d.zh,context:context,priority:1,wrong:0,known:0,streak:0,graduated:false});
+   bank.push({word:w,pos:d.pos||"",sense:d.sense,zh:d.zh,ja:d.ja||"",context:context,priority:1,wrong:0,known:0,streak:0,graduated:false});
   save();refreshSavedMarks();
-  btn.parentElement.outerHTML=`<div class="pop-saved">Saved to your word bank ✓</div>`;};
+  btn.parentElement.outerHTML=`<div class="pop-saved">${L("Saved to your word bank ✓","単語帳に保存しました ✓")}</div>`;};
 }
 function showLoadingPop(w,el){
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml("🔊 Listen")}</div>`+
-  `<div class="pop-loading">Looking it up in this sentence…</div>`;
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く"))}</div>`+
+  `<div class="pop-loading">${L("Looking it up in this sentence…","この文での意味を調べています…")}</div>`;
  placePop(el);bindPopListen(w);
 }
 function showDefineErrorPop(w,el){
  const pop=$("pop");pop.classList.remove("wide");
- pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml("🔊 Listen")}</div>`+
-  `<div class="pop-loading">Couldn't load the meaning just now. Tap the word again to retry.</div>`;
+ pop.innerHTML=`<div><span class="pop-word">${esc(w)}</span>${listenBtnHtml(L("🔊 Listen","🔊 聞く"))}</div>`+
+  `<div class="pop-loading">${L("Couldn't load the meaning just now. Tap the word again to retry.","意味を読み込めませんでした。もう一度単語をタップしてください。")}</div>`;
  placePop(el);bindPopListen(w);
 }
 function showTranslationPop(text,el,x,en,structure){
  const pop=$("pop");pop.classList.add("wide");
- const enMode=glossLang()==="en";
- pop.innerHTML=`<div class="pop-title">${enMode?"In simple English":"整句翻译"}</div>`+
+ const mode=glossLang();
+ const title=mode==="en"?"In simple English":mode==="ja"?"文の翻訳":"整句翻译";
+ const structTitle=mode==="en"?"Sentence structure":mode==="ja"?"文の構造":"句子结构";
+ pop.innerHTML=`<div class="pop-title">${title}</div>`+
   `<div class="pop-translation">${esc(text)}</div>`+
   (structure?`<div class="pop-structure">`+
-   `<div class="pop-structure-title">${enMode?"Sentence structure":"句子结构"}</div>`+
+   `<div class="pop-structure-title">${structTitle}</div>`+
    `<div class="pop-structure-body">${esc(structure)}</div></div>`:"")+
-  (en?`<div class="pop-listen-row">${listenBtnHtml("🔊 Listen to sentence")}</div>`:"");
+  (en?`<div class="pop-listen-row">${listenBtnHtml(L("🔊 Listen to sentence","🔊 文を聞く"))}</div>`:"");
  placePop(el,x);bindPopListen(en);
 }
 const translateCache=new Map(Object.entries(
@@ -874,12 +930,12 @@ async function translateSentence(en,el,x,preset){
  if(typeof cached==="string")cached=null;
  if(cached&&cached.structure)
   return showTranslationPop(preset||cached.text,el,x,en,cached.structure);
- const title=mode==="en"?"In simple English":"整句翻译";
+ const title=mode==="en"?"In simple English":mode==="ja"?"文の翻訳":"整句翻译";
  const pop=$("pop");pop.classList.add("wide");
  if(preset)showTranslationPop(preset,el,x,en);
  else{
   pop.innerHTML=`<div class="pop-title">${title}</div>`+
-   `<div class="pop-loading">${mode==="en"?"Restating this sentence…":"Translating this sentence…"}</div>`;
+   `<div class="pop-loading">${mode==="en"?"Restating this sentence…":mode==="ja"?"この文を翻訳しています…":"Translating this sentence…"}</div>`;
   placePop(el,x);}
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
@@ -901,7 +957,7 @@ async function translateSentence(en,el,x,preset){
   // fetch just leaves the card as it is.
   if(!preset&&seq===popSeq&&pop.style.display!=="none"){
    pop.innerHTML=`<div class="pop-title">${title}</div>`+
-    `<div class="pop-loading">Couldn't load that just now. Long-press again to retry.</div>`;
+    `<div class="pop-loading">${mode==="ja"?"読み込めませんでした。もう一度長押ししてください。":"Couldn't load that just now. Long-press again to retry."}</div>`;
    placePop(el,x);}}
 }
 document.addEventListener("click",e=>{
@@ -915,13 +971,32 @@ window.addEventListener("scroll",e=>{
  if(e.target instanceof Node&&$("pop").contains(e.target))return;
  hidePop();},{passive:true});
 window.addEventListener("resize",hidePop);
+async function fetchDefine(w,sentence){
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
+ try{
+  const r=await fetch("/word-rebirth/api/define",{method:"POST",
+   headers:{"Content-Type":"application/json"},signal:ctl.signal,
+   body:JSON.stringify({word:w,sentence:sentence,lang:glossLang()})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.sense_en)throw new Error(data.error||("HTTP "+r.status));
+  return {pos:data.pos||"",sense:data.sense_en,zh:data.sense_zh||"",
+   ja:data.sense_ja||""};
+ }finally{clearTimeout(timer);}}
 async function tapWord(w,sentence,el,useLocal){
  const entry=bank.find(b=>b.word===w);
- const locked=DICT[w]||(entry?{pos:"",sense:entry.sense,zh:entry.zh}:null);
+ const locked=DICT[w]||(entry?{pos:entry.pos||"",sense:entry.sense,zh:entry.zh,ja:entry.ja}:null);
  if(locked){ // target / already-saved word: sense locked, auto-saved
+  const state=entry?(entry.graduated?"graduated":"already"):"saved";
+  if(glossLang()==="ja"&&!locked.ja){
+   // Saved before Japanese existed (or a target without a preset
+   // gloss): fetch the Japanese sense once and keep it on the entry.
+   const seq=++popSeq;showLoadingPop(w,el);
+   try{const d=await fetchDefine(w,sentence);locked.ja=d.ja;
+    if(entry)entry.ja=d.ja;}catch(e){/* English sense still shows */}
+   if(seq!==popSeq)return;}
   if(!entry)bank.push({word:w,pos:locked.pos||"",sense:locked.sense,zh:locked.zh,
-   context:sentence,priority:1,wrong:0,known:0,streak:0,graduated:false});
-  showPop(w,locked,el,entry?(entry.graduated?"graduated":"already"):"saved",sentence);
+   ja:locked.ja||"",context:sentence,priority:1,wrong:0,known:0,streak:0,graduated:false});
+  showPop(w,locked,el,state,sentence);
   save();refreshSavedMarks();return;}
  // Any other word: look it up in this sentence, save only via Add.
  // The local mini-dictionary is passage-specific, so story words go
@@ -929,17 +1004,12 @@ async function tapWord(w,sentence,el,useLocal){
  const seq=++popSeq;
  const cacheKey=w+"\n"+sentence;
  let d=defineCache.get(cacheKey)||(useLocal?LOCAL[w]:null)||null;
+ // Cached before Japanese existed: no ja gloss, so refetch in ja mode.
+ if(d&&glossLang()==="ja"&&!d.ja)d=null;
  if(!d){
   showLoadingPop(w,el);
   try{
-   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
-   const r=await fetch("/word-rebirth/api/define",{method:"POST",
-    headers:{"Content-Type":"application/json"},signal:ctl.signal,
-    body:JSON.stringify({word:w,sentence:sentence})});
-   clearTimeout(timer);
-   const data=await r.json().catch(()=>({}));
-   if(!r.ok||!data.sense_en)throw new Error(data.error||("HTTP "+r.status));
-   d={pos:data.pos||"",sense:data.sense_en,zh:data.sense_zh||""};
+   d=await fetchDefine(w,sentence);
    cacheDefine(cacheKey,d);
   }catch(e){
    if(seq===popSeq&&$("pop").style.display!=="none")showDefineErrorPop(w,el);
@@ -948,26 +1018,32 @@ async function tapWord(w,sentence,el,useLocal){
  }
  showPop(w,d,el,"add",sentence);
 }
+function bankGloss(b){
+ const mode=glossLang();
+ // Old entries may have no Japanese gloss yet: fall back to English.
+ return mode==="en"?(b.sense||""):mode==="ja"?(b.ja||b.sense||""):b.zh;}
 function renderBank(){
  const learning=learningWords(),graduated=bank.filter(b=>b.graduated);
  $("count").textContent=`(${learning.length})`;renderHome();
  $("bank").innerHTML=learning.slice().sort(compareWords).map(b=>
-  `<li><b>${esc(b.word)}</b><button class="ghost small listen" data-w="${esc(b.word)}" aria-label="Listen to ${esc(b.word)}">🔊</button> <span class="zh">${esc(glossLang()==="en"?(b.sense||""):b.zh)}</span> ${b.wrong?'<span class="tag">missed → comes back first, new scene</span>':""}
-   <span class="progress" title="Correct in a row">${"●".repeat(b.streak||0)}${"○".repeat(3-(b.streak||0))} ${b.streak||0}/3</span>
-   <button class="ghost know" onclick="know('${esc(b.word)}')">I know this now</button></li>`).join("")
-  ||'<li class="empty">Nothing learning right now — read a passage and tap words to add some.</li>';
+  `<li><b>${esc(b.word)}</b><button class="ghost small listen" data-w="${esc(b.word)}" aria-label="Listen to ${esc(b.word)}">🔊</button> <span class="zh">${esc(bankGloss(b))}</span> ${b.wrong?`<span class="tag">${L("missed → comes back first, new scene","間違えた → 先に戻る、新しい場面で")}</span>`:""}
+   <span class="progress" title="${L("Correct in a row","連続正解")}">${"●".repeat(b.streak||0)}${"○".repeat(3-(b.streak||0))} ${b.streak||0}/3</span>
+   <button class="ghost know" onclick="know('${esc(b.word)}')">${L("I know this now","もう覚えた")}</button></li>`).join("")
+  ||`<li class="empty">${L("Nothing learning right now — read a passage and tap words to add some.","学習中の単語はまだありません。文章を読んで単語をタップして追加してください。")}</li>`;
  $("gradWrap").style.display=graduated.length?"block":"none";
  $("graduated").innerHTML=graduated.map(b=>
-  `<li><b>${esc(b.word)}</b><button class="ghost small listen" data-w="${esc(b.word)}" aria-label="Listen to ${esc(b.word)}">🔊</button> <span class="zh">${esc(glossLang()==="en"?(b.sense||""):b.zh)}</span> <span class="tag grad">🎓 graduated</span>
-   <button class="ghost restore" onclick="restoreWord('${esc(b.word)}')">Restore</button></li>`).join("");
+  `<li><b>${esc(b.word)}</b><button class="ghost small listen" data-w="${esc(b.word)}" aria-label="Listen to ${esc(b.word)}">🔊</button> <span class="zh">${esc(bankGloss(b))}</span> <span class="tag grad">🎓 ${L("graduated","卒業")}</span>
+   <button class="ghost restore" onclick="restoreWord('${esc(b.word)}')">${L("Restore","戻す")}</button></li>`).join("");
  document.querySelectorAll("#bank .listen,#graduated .listen")
   .forEach(b=>b.onclick=()=>speak(b.dataset.w,b));}
 window.know=w=>{const b=bank.find(x=>x.word===w);if(!b||b.graduated)return;
  b.known=(b.known||0)+1;graduate(b);
- show(`🎓 "${w}" graduated — it leaves the story rotation. Restore it in Words any time.`);save();};
+ show(L(`🎓 "${w}" graduated — it leaves the story rotation. Restore it in Words any time.`,
+  `🎓「${w}」は卒業しました。物語のローテーションから外れます。「単語」でいつでも戻せます。`));save();};
 window.restoreWord=w=>{const b=bank.find(x=>x.word===w);if(!b)return;
  b.graduated=false;b.streak=0;b.wrong=0;b.priority=1;
- show(`"${w}" is back in Learning — it will return in the next story.`);save();};
+ show(L(`"${w}" is back in Learning — it will return in the next story.`,
+  `「${w}」は学習中に戻りました。次の物語に登場します。`));save();};
 // Export: the whole bank (Learning first, in story order, then
 // Graduated) as a downloaded file. CSV for spreadsheets; TSV with
 // word<TAB>definition for Anki import. Missing glosses export empty.
@@ -983,7 +1059,7 @@ function exportRows(){
  return learningWords().slice().sort(compareWords)
   .concat(bank.filter(b=>b.graduated))
   .map(b=>({word:b.word||"",pos:posOf(b),sense_en:b.sense||"",
-   sense_zh:b.zh||"",status:b.graduated?"graduated":"learning",
+   sense_zh:b.zh||"",sense_ja:b.ja||"",status:b.graduated?"graduated":"learning",
    streak:b.streak||0}));}
 function downloadFile(name,text,type){
  const url=URL.createObjectURL(new Blob([text],{type:type}));
@@ -992,20 +1068,21 @@ function downloadFile(name,text,type){
  setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function exportWords(format){
  const rows=exportRows();
- if(!rows.length)return show("Your word bank is empty — read a passage and tap words to add some, then export.");
+ if(!rows.length)return show(L("Your word bank is empty — read a passage and tap words to add some, then export.","単語帳は空です。文章を読んで単語を追加してから書き出してください。"));
  if(format==="csv"){
   const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const csv="\ufeffword,pos,sense_en,sense_zh,status,streak\n"+rows.map(r=>
-   [r.word,r.pos,r.sense_en,r.sense_zh,r.status,r.streak].map(cell).join(",")).join("\n")+"\n";
+  const csv="\ufeffword,pos,sense_en,sense_zh,sense_ja,status,streak\n"+rows.map(r=>
+   [r.word,r.pos,r.sense_en,r.sense_zh,r.sense_ja,r.status,r.streak].map(cell).join(",")).join("\n")+"\n";
   downloadFile("word-rebirth-words.csv",csv,"text/csv;charset=utf-8");
  }else{
   const clean=v=>String(v).replace(/[\t\r\n]+/g," ").trim();
   const tsv=rows.map(r=>{
-   const def=[r.pos?"("+r.pos+")":"",r.sense_en,r.sense_zh].filter(Boolean).join(" ");
+   const def=[r.pos?"("+r.pos+")":"",r.sense_en,r.sense_zh,r.sense_ja].filter(Boolean).join(" ");
    return clean(r.word)+"\t"+clean(def);}).join("\n")+"\n";
   downloadFile("word-rebirth-words.tsv",tsv,"text/tab-separated-values;charset=utf-8");
  }
- show(`Exported ${rows.length} word${rows.length===1?"":"s"} (${format==="csv"?"CSV":"Anki TSV"}) — check your downloads.`);}
+ show(L(`Exported ${rows.length} word${rows.length===1?"":"s"} (${format==="csv"?"CSV":"Anki TSV"}) — check your downloads.`,
+  `${rows.length} 個の単語を書き出しました（${format==="csv"?"CSV":"Anki TSV"}）。ダウンロードを確認してください。`));}
 $("exportCsv").onclick=()=>exportWords("csv");
 $("exportAnki").onclick=()=>exportWords("anki");
 $("next").onclick=nextPassage;
@@ -1051,13 +1128,14 @@ function renderStory(text,counts,gatePassed,note,questions){
  gateBtn.className=gatePassed?"":"bad";
  gateBtn.setAttribute("aria-expanded","false");
  $("gate").classList.remove("open");
- gateBtn.innerHTML=`Quality gate ${gatePassed?"✓ passed":"✗ not fully passed"}`+
+ gateBtn.innerHTML=`${L("Quality gate","品質チェック")} ${gatePassed?"✓ "+L("passed","合格"):"✗ "+L("not fully passed","完全には合格せず")}`+
   `<span class="gate-arrow">▸</span>`;
  $("gateWrap").style.display="block";
  $("gate").innerHTML=words.map(w=>{const n=counts[w]||0;
-  const sense=(bank.find(b=>b.word===w)||DICT[w]||{}).sense;
-  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${w} appears ${n}× (need ≥2)${sense?`, sense: ${esc(sense)}`:""}</li>`;}).join("")
-  +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ Quality gate passed":"✗ Quality gate not fully passed after retries — shown honestly, try generating again"}</li>`
+  const src=bank.find(b=>b.word===w)||DICT[w]||{};
+  const sense=glossLang()==="ja"?(src.ja||src.sense):src.sense;
+  return `<li class="${n>=2?"ok":"bad"}">${n>=2?"✓":"✗"} ${glossLang()==="ja"?`${w} は ${n} 回登場（2回以上必要）`:`${w} appears ${n}× (need ≥2)`}${sense?`, ${L("sense","意味")}: ${esc(sense)}`:""}</li>`;}).join("")
+  +`<li class="${gatePassed?"ok":"bad"}">${gatePassed?"✓ "+L("Quality gate passed","品質チェック合格"):"✗ "+L("Quality gate not fully passed after retries — shown honestly, try generating again","再試行しても品質チェックに完全には合格しませんでした。正直に表示しています。もう一度生成してみてください")}</li>`
   +(note?`<li>${esc(note)}</li>`:"");
  renderQuiz(questions);
  setReadMode("story");showView("read");}
@@ -1066,13 +1144,13 @@ function renderQuiz(questions){
  // with no names from any particular story.
  const qs=(Array.isArray(questions)?questions:[])
   .filter(q=>q&&q.question&&Array.isArray(q.options)&&q.options.length>=2);
- quizState=qs.length?qs:[{question:"How well did you understand the story?",
-   options:["I understood it","I missed some words"],answer_index:0,word:null,fallback:true}];
+ quizState=qs.length?qs:[{question:L("How well did you understand the story?","物語はどれくらい理解できましたか？"),
+   options:[L("I understood it","理解できた"),L("I missed some words","分からない単語があった")],answer_index:0,word:null,fallback:true}];
  $("quiz").innerHTML=quizState.map((q,qi)=>
   `<p>${esc(stripMd(q.question))}</p><div>`+
   q.options.map((o,oi)=>`<button class="ghost" data-q="${qi}" data-o="${oi}">${esc(stripMd(o))}</button>`).join(" ")+
   `</div><p class="feedback" id="fb-${qi}"></p>`).join("")
-  +(qs.length?"":`<p class="hint">Self-check fallback: the story's questions could not be read this time.</p>`);
+  +(qs.length?"":`<p class="hint">${L("Self-check fallback: the story's questions could not be read this time.","自己チェック：今回は物語の質問を読み取れませんでした。")}</p>`);
  $("quiz").querySelectorAll("button[data-q]").forEach(btn=>btn.onclick=()=>{
   const q=quizState[+btn.dataset.q],oi=+btn.dataset.o;
   if(q.answered)return; // one answer per question: no streak farming
@@ -1087,22 +1165,25 @@ function renderQuiz(questions){
   if(ok){
    if(b){b.streak=(b.streak||0)+1;
     if(b.streak>=3){graduate(b);save();
-     fb.textContent=`Correct — 🎓 "${q.word}" graduated! Three in a row, so it leaves the story rotation.`;
-     show(`🎓 "${q.word}" graduated`);}
+     fb.textContent=L(`Correct — 🎓 "${q.word}" graduated! Three in a row, so it leaves the story rotation.`,
+      `正解 — 🎓「${q.word}」は卒業しました！3回連続正解したので、物語のローテーションから外れます。`);
+     show(L(`🎓 "${q.word}" graduated`,`🎓「${q.word}」は卒業しました`));}
     else{save();
-     fb.textContent=`Correct. "${q.word}" is at ${b.streak}/3 — ${3-b.streak} more in a row and it graduates.`;}}
-   else fb.textContent=q.fallback?"Good — words you know sink down the list.":
-    "Correct. Words you know sink down the list; only missed words jump the queue.";}
+     fb.textContent=L(`Correct. "${q.word}" is at ${b.streak}/3 — ${3-b.streak} more in a row and it graduates.`,
+      `正解。「${q.word}」は ${b.streak}/3 です。あと ${3-b.streak} 回連続正解で卒業です。`);}}
+   else fb.textContent=q.fallback?L("Good — words you know sink down the list.","いいですね。覚えた単語はリストの下の方へ下がります。"):
+    L("Correct. Words you know sink down the list; only missed words jump the queue.","正解。覚えた単語はリストの下の方へ下がり、間違えた単語だけが先頭に来ます。");}
   else if(b){
    b.streak=0;b.wrong++;b.priority=9;save();
-   fb.textContent=`Not quite. "${q.word}" resets to 0/3 and is now first in line — it will return in a different scene.`;}
+   fb.textContent=L(`Not quite. "${q.word}" resets to 0/3 and is now first in line — it will return in a different scene.`,
+    `惜しいです。「${q.word}」は 0/3 に戻り、先頭に来ました。別の場面でまた登場します。`);}
   else fb.textContent=q.fallback?
-   "That's fine — generate another story and the words will come back in a new scene.":
-   "Not quite — the missed word will return first in the next story.";});}
+   L("That's fine — generate another story and the words will come back in a new scene.","大丈夫です。もう一つ物語を作れば、単語は新しい場面で戻ってきます。"):
+   L("Not quite — the missed word will return first in the next story.","惜しいです。間違えた単語は次の物語で先に登場します。");});}
 function mockStory(){
  currentEntry=null;renderedStoryId="mock";
  const counts={};Object.keys(DICT).forEach(w=>counts[w]=(MOCK.match(new RegExp("\\b"+w+"\\b","gi"))||[]).length);
- renderStory(MOCK,counts,true,"Demo story (offline fallback) · New scene: bakery, not the print shop",
+ renderStory(MOCK,counts,true,L("Demo story (offline fallback) · New scene: bakery, not the print shop","デモ物語（オフライン用）· 新しい場面：パン屋、印刷店ではありません"),
   [{question:"Why did Maya add the charge?",
     options:["To punish customers","Because flour cost more","To close the shop"],
     answer_index:1,word:"subtle"}]);}
@@ -1111,15 +1192,20 @@ async function generateStory(){
  stopFullRead();
  const learning=learningWords(),pool=storyPool();
  if(!pool.length)return show(bank.length?
-  "All your words have graduated 🎓 — read a passage and tap new words to keep going.":
-  "No words yet — read a passage first and tap words to save them.");
+  L("All your words have graduated 🎓 — read a passage and tap new words to keep going.","すべての単語が卒業しました 🎓。文章を読んで新しい単語をタップして続けましょう。"):
+  L("No words yet — read a passage first and tap words to save them.","単語はまだありません。まず文章を読んで、単語をタップして保存してください。"));
  const btns=[...document.querySelectorAll(".gen-btn")],labels=btns.map(b=>b.textContent);
  btns.forEach(b=>{b.disabled=true;
-  b.textContent=`Generating with ${pool.length} word${pool.length>1?"s":""}…`;});
- show(`This story uses ${pool.length} of your ${learning.length} learning words: `
-  +pool.map(b=>b.word).join(", ")
-  +(learning.length>pool.length?
-   " — missed words first, the rest wait for the next story.":"."));
+  b.textContent=glossLang()==="ja"?`${pool.length} 個の単語で生成中…`
+   :`Generating with ${pool.length} word${pool.length>1?"s":""}…`;});
+ show(glossLang()==="ja"
+  ?`この物語では学習中の単語 ${learning.length} 個のうち ${pool.length} 個を使います：`
+   +pool.map(b=>b.word).join(", ")
+   +(learning.length>pool.length?" — 間違えた単語が先で、残りは次の物語を待ちます。":"。")
+  :`This story uses ${pool.length} of your ${learning.length} learning words: `
+   +pool.map(b=>b.word).join(", ")
+   +(learning.length>pool.length?
+    " — missed words first, the rest wait for the next story.":"."));
  try{
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
   const r=await fetch("/word-rebirth/api/story",{method:"POST",
@@ -1131,10 +1217,10 @@ async function generateStory(){
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.story)throw new Error(data.error||("HTTP "+r.status));
-  const note="B2 vocabulary"+(data.scene?` · Scene: ${data.scene}`:"");
+  const note=L("B2 vocabulary","B2の語彙")+(data.scene?` · ${L("Scene","場面")}: ${data.scene}`:"");
   renderStory(data.story,data.counts||{},!!data.gate_passed,note,data.questions);
   const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
-   title:storyTitle||"Your words, reborn",date:new Date().toISOString(),
+   title:storyTitle||L("Your words, reborn","単語が再生しました"),date:new Date().toISOString(),
    words:Object.keys(data.counts||{}).length?Object.keys(data.counts):pool.map(b=>b.word),
    text:data.story,counts:data.counts||{},gatePassed:!!data.gate_passed,note,
    scene:data.scene||"",
@@ -1142,8 +1228,9 @@ async function generateStory(){
   currentEntry=entry;renderedStoryId=entry.id;
   history=[entry,...history].slice(0,20);persistHistory();renderHome();
  }catch(e){
-  show("Story generation isn't available right now ("+e.message+"). Please try again in a moment.");
-  $("story").innerHTML=`<button class="ghost" onclick="mockStory()">Read a demo story instead</button>`;
+  show(L("Story generation isn't available right now ("+e.message+"). Please try again in a moment.",
+   "今は物語を生成できません（"+e.message+"）。少し待ってからもう一度お試しください。"));
+  $("story").innerHTML=`<button class="ghost" onclick="mockStory()">${L("Read a demo story instead","代わりにデモ物語を読む")}</button>`;
   $("gate").innerHTML="";$("gateWrap").style.display="none";$("quiz").innerHTML="";
   renderedStoryId=null;hasStory=!!currentEntry;renderHome();
   setReadMode("story");showView("read");
@@ -1167,11 +1254,11 @@ $("gateToggle").onclick=()=>{
  const arrow=$("gateToggle").querySelector(".gate-arrow");
  if(arrow)arrow.textContent=open?"▾":"▸";};
 window.answer=(ok,w)=>{const b=bank.find(x=>x.word===w&&!x.graduated);
- if(b&&!ok){b.streak=0;b.wrong++;b.priority=9;show(`Not quite. "${w}" resets to 0/3 and is now first in line — it will return in a different scene.`);}
+ if(b&&!ok){b.streak=0;b.wrong++;b.priority=9;show(L(`Not quite. "${w}" resets to 0/3 and is now first in line — it will return in a different scene.`,`惜しいです。「${w}」は 0/3 に戻り、先頭に来ました。別の場面でまた登場します。`));}
  else if(b){b.streak=(b.streak||0)+1;
-  if(b.streak>=3){graduate(b);show(`🎓 "${w}" graduated`);}
-  else show(`Correct. "${w}" is at ${b.streak}/3.`);}
- else show("Correct. Words you know sink down the list; only missed words jump the queue.");save();};
+  if(b.streak>=3){graduate(b);show(L(`🎓 "${w}" graduated`,`🎓「${w}」は卒業しました`));}
+  else show(L(`Correct. "${w}" is at ${b.streak}/3.`,`正解。「${w}」は ${b.streak}/3 です。`));}
+ else show(L("Correct. Words you know sink down the list; only missed words jump the queue.","正解。覚えた単語はリストの下の方へ下がり、間違えた単語だけが先頭に来ます。"));save();};
 ["contextmenu","selectstart"].forEach(ev=>{
  $("passageCard").addEventListener(ev,e=>e.preventDefault());
  $("story").addEventListener(ev,e=>e.preventDefault());});
@@ -1182,8 +1269,10 @@ document.addEventListener("selectionchange",()=>{
      $("story").contains(sel.anchorNode)))sel.removeAllRanges();});
 $("langZh").onclick=()=>setLang("zh");
 $("langEn").onclick=()=>setLang("en");
+$("langJa").onclick=()=>setLang("ja");
 $("chooseZh").onclick=()=>setLang("zh");
 $("chooseEn").onclick=()=>setLang("en");
+$("chooseJa").onclick=()=>setLang("ja");
 applyLang();
 setPassage(passageIdx);save(); // persist normalised bank fields
 if(!lang)$("langOverlay").classList.add("open"); // first open: choose
