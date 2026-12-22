@@ -48,7 +48,8 @@ or Korean (UI copy follows in Japanese, Spanish, and Korean modes),
 chosen on first open and switchable anytime.
 
 No account. Your word bank, progress, story history, and the latest
-AI passage live in your browser's localStorage. Passage and story
+AI passage, plus one pre-generated in the background so the next
+AI passage opens instantly, live in your browser's localStorage. Passage and story
 generation, in-context definitions,
 sentence translation, and pronunciation go through a small server proxy,
 so no API key ever reaches the page or this repo.

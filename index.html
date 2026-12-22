@@ -693,6 +693,7 @@ function setLevel(l){
  level=l;
  try{localStorage.setItem("wr-level",l);}catch(e){}
  hidePop();applyLevel();setPassage(levelIdxs()[0]);
+ prefetchPassage(); // cached passage is for the old level now
  show(L(`Reading level: ${l}. Passages and new stories now follow ${l}; your word bank is untouched.`,
   `読解レベル：${l}。文章と新しい物語は${l}に合わせます。単語帳はそのままです。`,`Nivel de lectura: ${l}. Los textos y las historias nuevas seguirán el nivel ${l}; tu banco de palabras queda igual.`,`읽기 레벨: ${l}. 글과 새 이야기가 ${l} 수준에 맞춰져요. 단어장은 그대로예요.`));
 }
@@ -789,6 +790,7 @@ function setLang(l){
  try{localStorage.setItem("wr-lang",l);}catch(e){}
  $("langOverlay").classList.remove("open");
  stopFullRead();hidePop();applyLang();renderBank(); // glosses + history follow
+ prefetchPassage(); // cached passage is for the old language now
 }
 let bank=JSON.parse(localStorage.getItem("wr-bank")||"[]");
 // Graduation: streak = correct answers in a row; 3 in a row (or the
@@ -1510,28 +1512,42 @@ async function generateStory(){
 // (the whole bank goes as "exclude"). Targets carry only the English
 // gloss plus the current definition language (faster to generate);
 // switching language later backfills a word via define on tap (see
-// tapWord). It becomes the current
-// passage — gold targets auto-save on tap exactly like a preset —
-// and is kept in localStorage; sentence help has no preset
-// translation, so long-press asks the translate API as stories do.
-async function generatePassage(){
- stopFullRead();hidePop();
- const btns=[$("aiPassageHome"),$("aiPassageRead")];
- const labels=btns.map(b=>b.textContent);
- btns.forEach(b=>{b.disabled=true;
-  b.textContent=L("✨ Writing a new passage…","✨ 新しい文章を書いています…",
-   "✨ Escribiendo un texto nuevo…","✨ 새 글을 쓰고 있어요…");});
- show(L(`Writing a new ${level} passage with 5 new target words…`,
-  `${level} レベルの新しい文章を、新しい対象単語5個で書いています…`,
-  `Escribiendo un texto nuevo de nivel ${level} con 5 palabras objetivo nuevas…`,
-  `${level} 수준의 새 글을 새 목표 단어 5개로 쓰고 있어요…`));
+// tapWord). It becomes the current passage — gold targets auto-save
+// on tap exactly like a preset — and is kept in localStorage;
+// sentence help has no preset translation, so long-press asks the
+// translate API as stories do.
+//
+// Generation takes a while on the free tier, so one passage is
+// pre-generated silently in the background (on load, on level or
+// language change, and right after one is consumed) and cached in
+// localStorage: tapping the button shows the cached passage at once
+// and quietly queues the next. The cache is dropped when the level
+// or language no longer matches, or a target word has since entered
+// the bank; then the tap falls back to a normal, waited-for
+// generation. Prefetch failures are silent.
+let nextAi=null,prefetching=null;
+try{nextAi=JSON.parse(localStorage.getItem("wr-ai-passage-next")||"null");
+ if(!nextAi||!nextAi.passage||!nextAi.passage.dict
+  ||!Array.isArray(nextAi.passage.sentences)
+  ||!nextAi.passage.sentences.length)nextAi=null;}catch(e){nextAi=null;}
+function persistNextAi(){
+ try{if(nextAi)localStorage.setItem("wr-ai-passage-next",
+  JSON.stringify(nextAi));
+  else localStorage.removeItem("wr-ai-passage-next");}catch(e){}}
+function nextAiValid(){
+ if(!nextAi)return false;
+ if(nextAi.level!==level||nextAi.lang!==glossLang())return false;
+ const inBank=new Set(bank.map(b=>b.word));
+ return !Object.keys(nextAi.passage.dict).some(w=>inBank.has(w));}
+async function fetchAiPassage(){
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
  try{
-  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
+  const exclude=new Set(bank.map(b=>b.word));
+  if(aiPassage)Object.keys(aiPassage.dict).forEach(w=>exclude.add(w));
   const r=await fetch("/word-rebirth/api/passage",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
    body:JSON.stringify({level:level,lang:glossLang(),
-    exclude:bank.map(b=>b.word)})});
-  clearTimeout(timer);
+    exclude:[...exclude]})});
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.title||!Array.isArray(data.sentences)
    ||!Array.isArray(data.targets)||!data.targets.length)
@@ -1543,15 +1559,48 @@ async function generatePassage(){
    locked:t.locked||"",locked_zh:t.locked_zh||"",
    locked_ja:t.locked_ja||"",locked_es:t.locked_es||"",
    locked_ko:t.locked_ko||""};});
-  aiPassage={name:data.title,level:data.level||level,ai:true,
+  return {name:data.title,level:data.level||level,ai:true,
    scene:data.scene||"",dict:dict,local:{},
    sentences:data.sentences.map(en=>({en:en})),active:true};
-  applyAiPassage();
-  setReadMode("passage");showView("read");
-  show(L(`New AI passage: ${aiPassage.name}. Tap the dotted words to save them; your word bank is untouched.`,
-   `AIの新しい文章：${aiPassage.name}。点線の単語をタップして保存してください。単語帳はそのままです。`,
-   `Texto nuevo con IA: ${aiPassage.name}. Toca las palabras con puntos para guardarlas; tu banco de palabras queda igual.`,
-   `AI 새 글: ${aiPassage.name}. 점선 단어를 눌러 저장하세요. 단어장은 그대로예요.`));
+ }finally{clearTimeout(timer);}}
+function prefetchPassage(){
+ if(prefetching)return prefetching;
+ if(nextAiValid())return Promise.resolve(true);
+ if(nextAi){nextAi=null;persistNextAi();}
+ const lv=level,lg=glossLang();
+ prefetching=fetchAiPassage().then(passage=>{
+  passage.active=false;
+  nextAi={passage:passage,level:lv,lang:lg,ts:Date.now()};
+  persistNextAi();return true;
+ }).catch(()=>false).finally(()=>{prefetching=null;});
+ return prefetching;}
+function showAiPassage(){
+ applyAiPassage();
+ setReadMode("passage");showView("read");
+ show(L(`New AI passage: ${aiPassage.name}. Tap the dotted words to save them; your word bank is untouched.`,
+  `AIの新しい文章：${aiPassage.name}。点線の単語をタップして保存してください。単語帳はそのままです。`,
+  `Texto nuevo con IA: ${aiPassage.name}. Toca las palabras con puntos para guardarlas; tu banco de palabras queda igual.`,
+  `AI 새 글: ${aiPassage.name}. 점선 단어를 눌러 저장하세요. 단어장은 그대로예요.`));}
+async function generatePassage(){
+ stopFullRead();hidePop();
+ if(nextAiValid()){ // cached: show at once, queue the next silently
+  aiPassage=nextAi.passage;nextAi=null;persistNextAi();
+  showAiPassage();prefetchPassage();return;}
+ const btns=[$("aiPassageHome"),$("aiPassageRead")];
+ const labels=btns.map(b=>b.textContent);
+ btns.forEach(b=>{b.disabled=true;
+  b.textContent=L("✨ Writing a new passage…","✨ 新しい文章を書いています…",
+   "✨ Escribiendo un texto nuevo…","✨ 새 글을 쓰고 있어요…");});
+ show(L(`Writing a new ${level} passage with 5 new target words…`,
+  `${level} レベルの新しい文章を、新しい対象単語5個で書いています…`,
+  `Escribiendo un texto nuevo de nivel ${level} con 5 palabras objetivo nuevas…`,
+  `${level} 수준의 새 글을 새 목표 단어 5개로 쓰고 있어요…`));
+ try{
+  if(prefetching)await prefetching; // reuse the in-flight prefetch
+  if(nextAiValid()){
+   aiPassage=nextAi.passage;nextAi=null;persistNextAi();
+  }else aiPassage=await fetchAiPassage();
+  showAiPassage();prefetchPassage();
  }catch(e){
   show(L("Couldn't write a new passage right now ("+e.message+"). Please try again in a moment.",
    "今は新しい文章を書けません（"+e.message+"）。少し待ってからもう一度お試しください。",
@@ -1609,4 +1658,5 @@ setPassage(passageIdx,true);save(); // persist normalised bank fields
 // (unless the level changed since, which setLevel already handled).
 if(aiPassage&&aiPassage.active&&aiPassage.level===level)applyAiPassage();
 if(!lang)$("langOverlay").classList.add("open"); // first open: choose
+else prefetchPassage(); // warm the cache so the AI button is instant
 </script></body></html>
