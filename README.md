@@ -12,7 +12,11 @@ Built for ForgeHacks December 2026 (AI + Education).
 
 1. **Read** a passage at your CEFR level — A2, B1, B2, or C1,
    three passages each (twelve included), chosen on Home — in the
-   Read view. Tap **any**
+   Read view. Or tap **Generate a new passage with AI**: the proxy
+   writes a fresh passage at your level in a random scene, with
+   five new target words your word bank doesn't have yet; it is
+   kept on the device, and "next passage" still rotates the
+   presets. Tap **any**
    word to see what it means *in this sentence*. Target words save
    automatically with that sense locked (charge = a fee, not electricity,
    not an accusation); any other word joins the word bank only if you
@@ -43,8 +47,9 @@ Anki cards; definitions in Chinese, English-only, Japanese, Spanish,
 or Korean (UI copy follows in Japanese, Spanish, and Korean modes),
 chosen on first open and switchable anytime.
 
-No account. Your word bank, progress, and story history live in your
-browser's localStorage. Story generation, in-context definitions,
+No account. Your word bank, progress, story history, and the latest
+AI passage live in your browser's localStorage. Passage and story
+generation, in-context definitions,
 sentence translation, and pronunciation go through a small server proxy,
 so no API key ever reaches the page or this repo.
 
@@ -61,11 +66,15 @@ scheduler.
   three views (Home / Read / Words), twelve preset passages
   (A2/B1/B2/C1 × 3) with five-language glosses and translations.
 - `server/proxy.py` — a small Python proxy. It calls the Unisound
-  u2-flash model (OpenAI-compatible) for stories, definitions, and
-  translations, and u2-tts for pronunciation (disk-cached), reading the
-  key from a server environment variable. The quality gate is enforced
-  server-side: occurrences are counted in the story body only, and the
-  proxy retries (up to three attempts) naming the missing words.
+  u2-flash model (OpenAI-compatible) for passages, stories,
+  definitions, and translations, and u2-tts for pronunciation
+  (disk-cached), reading the key from a server environment variable.
+  The quality gate is enforced server-side: occurrences are counted
+  in the story body only, and the proxy retries (up to three
+  attempts) naming the missing words. AI passages are validated the
+  same way: every target word must be new to the reader's bank,
+  appear in the text, and carry five-language glosses plus a
+  sense-lock note, or the reply is retried.
 
 ## Run it
 
@@ -75,4 +84,4 @@ your own key and serve the page next to it:
     UNISOUND_API_KEY=... python3 server/proxy.py
 
 The page expects the proxy at `/word-rebirth/api/*`
-(`story`, `define`, `translate`, `tts`).
+(`passage`, `story`, `define`, `translate`, `tts`).

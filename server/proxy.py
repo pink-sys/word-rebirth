@@ -23,6 +23,23 @@ question does not inflate the count). On failure, retry up to twice more
 Markdown the model emits (**bold**, # headings) is stripped server-side;
 the page strips again defensively.
 
+POST /api/passage  {"level": "B2", "exclude": ["charge", ...]}
+-> {"title": "...", "level": "B2", "scene": "Fishing boat",
+    "sentences": ["...", ...],
+    "targets": [{"word": "...", "pos": "n.", "sense_en": "...",
+                 "sense_zh": "...", "sense_ja": "...",
+                 "sense_es": "...", "sense_ko": "...",
+                 "locked": "NOT ...", "locked_zh": "...",
+                 "locked_ja": "...", "locked_es": "...",
+                 "locked_ko": "..."} x5],
+    "seconds": 6.1, "attempts": 1}
+A fresh reading passage at the reader's CEFR level, in a random scene
+from the same pool, with 5 new target words (never ones already in
+the reader's word bank, sent as "exclude"). Every target must appear
+in the passage in its base form and carry five-language glosses plus
+a sense-lock note; replies that fail validation are retried (up to
+three attempts) naming the problem.
+
 POST /api/define  {"word": "budget", "sentence": "...the sentence...",
                    "lang": "zh"|"en"|"ja"|"es"|"ko"}
 -> {"word": "budget", "pos": "n.", "sense_en": "...", "sense_zh": "...",
@@ -47,8 +64,8 @@ Synthesized audio is cached on disk (tts-cache/ next to this file's
 parent directory), so a word or sentence is only synthesized once.
 The page needs this because some Android browsers (vivo) have no
 speechSynthesis at all.
-(Caddy strips /word-rebirth/api, so /define, /story, /translate and
-/tts are accepted too.)
+(Caddy strips /word-rebirth/api, so /passage, /define, /story,
+/translate and /tts are accepted too.)
 """
 import base64, hashlib, json, os, random, re, socket, ssl, struct
 import time, urllib.parse, urllib.request
@@ -467,6 +484,142 @@ def generate(words, avoid=None, level="B2"):
                         "(appearances in the questions do not count).")
     return best[1]
 
+# Passage length per CEFR level: shorter than a story (it is the
+# reading the words are met in, not the rebirth), 5-7 sentences.
+PASSAGE_SPECS = {
+    "A2": "90-120 words in 5-6 short simple sentences, at least 95% "
+          "common A1-A2 vocabulary apart from the 5 target words",
+    "B1": "110-140 words in 5-6 sentences, at least 95% common "
+          "A2-B1 vocabulary apart from the 5 target words, some "
+          "linking words (because, but, so, when)",
+    "B2": "130-170 words in 5-7 sentences, at least 95% common "
+          "B1-B2 vocabulary apart from the 5 target words",
+    "C1": "160-200 words in 5-7 sentences, rich but clear "
+          "vocabulary, varied sentence structures including "
+          "subordinate clauses",
+}
+PASSAGE_TARGET_FIELDS = ("pos", "sense_en", "sense_zh", "sense_ja",
+                         "sense_es", "sense_ko", "locked",
+                         "locked_zh", "locked_ja", "locked_es",
+                         "locked_ko")
+
+def _clean_passage(d, exclude):
+    """Validate one model reply; return (passage, problems). The page
+    trusts this shape completely (gold highlight, auto-save, locked
+    sense in five languages), so anything short of it is a retry."""
+    problems = []
+    title = strip_markdown(str(d.get("title", ""))).strip()[:80]
+    sentences = [strip_markdown(str(s)).strip()
+                 for s in d.get("sentences") or []]
+    sentences = [s for s in sentences if re.search(r"[A-Za-z]", s)]
+    if not title:
+        problems.append("the title is missing")
+    if not 4 <= len(sentences) <= 8:
+        problems.append(f"the passage has {len(sentences)} sentences, "
+                        "it needs 5-7")
+    body = " ".join(sentences)
+    targets, seen = [], set()
+    for t in d.get("targets") or []:
+        if not isinstance(t, dict):
+            continue
+        word = str(t.get("word", "")).strip().lower()
+        if not re.fullmatch(r"[a-z][a-z'-]{1,30}", word):
+            problems.append(f'"{word}" is not a usable target word')
+            continue
+        if word in seen:
+            problems.append(f'target word "{word}" is repeated')
+            continue
+        seen.add(word)
+        if word in exclude:
+            problems.append(f'target word "{word}" is already in the '
+                            "reader's word bank and must be replaced")
+        if not re.search(r"\b" + re.escape(word) + r"\b", body, re.I):
+            problems.append(f'target word "{word}" does not appear in '
+                            "the passage in its base form")
+        entry = {"word": word}
+        for f in PASSAGE_TARGET_FIELDS:
+            entry[f] = strip_markdown(str(t.get(f, ""))).strip()[:160]
+            if not entry[f]:
+                problems.append(f'target word "{word}" is missing '
+                                f'"{f}"')
+        targets.append(entry)
+    if len(targets) != 5:
+        problems.append(f"there are {len(targets)} target words, "
+                        "exactly 5 are needed")
+    return {"title": title, "sentences": sentences,
+            "targets": targets}, problems
+
+def passage(level="B2", exclude=None):
+    """Up to MAX_ATTEMPTS tries; a reply only ships when every target
+    word is new, present in the text, and fully glossed."""
+    if level not in PASSAGE_SPECS:
+        level = "B2"
+    exclude = {str(w).strip().lower() for w in (exclude or [])
+               if re.fullmatch(r"[A-Za-z][A-Za-z'-]{0,40}",
+                               str(w).strip())}
+    exclude = set(sorted(exclude)[:300])
+    scene = pick_scene([])
+    learner, _ = LEVEL_SPECS[level]
+    retry_note = ""
+    total_secs = 0.0
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        prompt = (
+            "You are the passage writer of an English vocabulary app. "
+            f"Write a fresh reading passage for {learner}, set in "
+            f"this scene: {scene[1]}.\n\n"
+            "Reply with ONLY a JSON object, no markdown, in this "
+            "shape:\n"
+            '{"title": "a short title", '
+            '"sentences": ["First sentence.", "Second sentence."], '
+            '"targets": [{"word": "example", "pos": "n.", '
+            '"sense_en": "a short simple-English meaning", '
+            '"sense_zh": "简短中文释义", "sense_ja": "短い日本語の意味", '
+            '"sense_es": "significado breve en español", '
+            '"sense_ko": "짧은 한국어 뜻", '
+            '"locked": "the sense here, NOT the other sense", '
+            '"locked_zh": "中文义项锁定说明", '
+            '"locked_ja": "日本語の意味固定の説明", '
+            '"locked_es": "nota de significado fijado en español", '
+            '"locked_ko": "한국어 뜻 고정 설명"}]}\n\n'
+            "Rules:\n"
+            f"- The passage is {PASSAGE_SPECS[level]}. One sentence "
+            "per entry in \"sentences\", plain text, no markdown.\n"
+            "- Exactly 5 target words: useful words at or just above "
+            f"the {level} level, each used naturally in the passage "
+            "in its exact base form (the same spelling as \"word\"), "
+            "each in one clear sense.\n"
+            "- pos is one of n. / v. / adj. / adv. Keep sense_en "
+            "under 12 words; the other senses are short glosses of "
+            "the same sense in that language.\n"
+            "- Each \"locked\" note says which sense the word carries "
+            "here and which common other sense it is NOT (like "
+            "\"a fee, NOT electricity\"); locked_zh/ja/es/ko say the "
+            "same in Chinese/Japanese/Spanish/Korean.\n"
+            + ("- Never use these words as target words (the reader "
+               "already has them): "
+               + ", ".join(sorted(exclude)) + ".\n" if exclude else "")
+            + retry_note)
+        text, secs = chat(prompt, timeout=120)
+        total_secs += secs
+        m = re.search(r"\{.*\}", text, re.S)
+        d = {}
+        if m:
+            try:
+                d = json.loads(m.group(0))
+            except ValueError:
+                d = {}
+        out, problems = _clean_passage(d, exclude)
+        if not problems:
+            out.update({"level": level, "scene": scene[0],
+                        "seconds": round(total_secs, 1),
+                        "attempts": attempt})
+            return out
+        retry_note = ("- Previous attempt was rejected: "
+                      + "; ".join(problems[:6])
+                      + ". Fix every one of these and reply with the "
+                        "complete JSON again.\n")
+    raise ValueError("passage failed validation after retries")
+
 def _ws_synthesize(text):
     """One Unisound u2-tts sync session: send a start frame, collect
     binary MP3 chunks until the control frame says end. Stdlib-only
@@ -595,6 +748,7 @@ class H(BaseHTTPRequestHandler):
         # /story, /define are what remains after Caddy
         # handle_path /word-rebirth/api/*
         if self.path not in ("/api/story", "/story",
+                             "/api/passage", "/passage",
                              "/api/define", "/define",
                              "/api/translate", "/translate",
                              "/api/tts", "/tts") or not KEY:
@@ -605,7 +759,12 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self._send(400, {"error": "bad request body"})
         try:
-            if self.path.endswith("tts"):
+            if self.path.endswith("passage"):
+                exclude = body.get("exclude")
+                self._send(200, passage(
+                    str(body.get("level", "B2")),
+                    exclude if isinstance(exclude, list) else []))
+            elif self.path.endswith("tts"):
                 self._send_audio(tts(body.get("text", "")))
             elif self.path.endswith("translate"):
                 self._send(200, translate(body.get("sentence", ""),

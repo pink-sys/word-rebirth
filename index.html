@@ -286,7 +286,7 @@ button.small{padding:7px 12px;font-size:12.5px}
   <div class="today-label" data-i18n="todayPassage">Today's passage</div>
   <div class="today-title" id="homePassageName"></div>
   <div class="today-meta" id="homePassageMeta"></div>
-  <div class="actions"><button id="startBtn" data-i18n="startReading">Start reading</button></div>
+  <div class="actions"><button id="startBtn" data-i18n="startReading">Start reading</button> <button class="ghost" id="aiPassageHome" type="button" data-i18n="aiPassage">✨ Generate a new passage with AI</button></div>
 </div>
 
 <div class="card today-card continue-card" id="continueCard" style="display:none">
@@ -313,7 +313,7 @@ button.small{padding:7px 12px;font-size:12.5px}
 <div class="read-listen-row"><button class="ghost" id="listenPassage" type="button" data-i18n="listenFull">🔊 Listen to full text</button></div>
 <p id="passage"></p>
 <p class="hint" id="passageHint">Tap any word to see what it means here. Dotted words save automatically; others join your word bank only if you tap “Add”. Long-press a sentence for its translation.</p>
-<div class="actions"><button class="gen-btn" id="genRead" data-i18n="genStory">Generate a new story</button> <button class="ghost" id="next" data-i18n="nextPassage">I understand this — next passage</button></div></div>
+<div class="actions"><button class="gen-btn" id="genRead" data-i18n="genStory">Generate a new story</button> <button class="ghost" id="next" data-i18n="nextPassage">I understand this — next passage</button> <button class="ghost" id="aiPassageRead" type="button" data-i18n="aiPassage">✨ Generate a new passage with AI</button></div></div>
 
 <div class="card" id="storyCard" style="display:none"><h2 data-i18n="wordsReborn">Your words, reborn</h2>
 <div class="read-listen-row"><button class="ghost" id="listenStory" type="button" data-i18n="listenFull">🔊 Listen to full text</button></div>
@@ -644,14 +644,38 @@ if(passageIdx<0){
  passageIdx=old>=0&&old<3?old+6:levelIdxs()[0];}
 if(PASSAGES[passageIdx].level!==level)passageIdx=levelIdxs()[0];
 let DICT,LOCAL,SENTENCES;
-function setPassage(i){
+// AI-generated passage: same shape as a preset one (name/level/dict/
+// local/sentences), written by the proxy at the reader's level with
+// 5 new target words. Kept in localStorage so a refresh keeps it;
+// "next passage" still rotates the presets, and picking a preset or
+// switching level leaves the AI passage (it stays saved, inactive).
+let aiPassage=null,usingAi=false;
+try{aiPassage=JSON.parse(localStorage.getItem("wr-ai-passage")||"null");
+ if(!aiPassage||!aiPassage.dict||!Array.isArray(aiPassage.sentences)
+  ||!aiPassage.sentences.length)aiPassage=null;}catch(e){aiPassage=null;}
+function persistAiPassage(){
+ try{if(aiPassage)localStorage.setItem("wr-ai-passage",
+  JSON.stringify(aiPassage));}catch(e){}}
+function setPassage(i,keepAi){
  stopFullRead();
  passageIdx=((i%PASSAGES.length)+PASSAGES.length)%PASSAGES.length;
  const p=PASSAGES[passageIdx];
  DICT=p.dict;LOCAL=p.local;SENTENCES=p.sentences;
+ usingAi=false;
+ if(aiPassage&&aiPassage.active&&!keepAi){
+  aiPassage.active=false;persistAiPassage();}
  try{localStorage.setItem("wr-passage",passageIdx);
   localStorage.setItem("wr-passage-name",p.name);}catch(e){}
  $("passageName").textContent="· "+p.name;
+ renderPassage();renderHome();
+}
+function applyAiPassage(){
+ if(!aiPassage)return;
+ stopFullRead();
+ usingAi=true;aiPassage.active=true;persistAiPassage();
+ DICT=aiPassage.dict;LOCAL=aiPassage.local||{};
+ SENTENCES=aiPassage.sentences;
+ $("passageName").textContent="· "+aiPassage.name;
  renderPassage();renderHome();
 }
 function nextPassage(){
@@ -705,6 +729,7 @@ const I18N={
  listenFull:["🔊 Listen to full text","🔊 全文を聞く","🔊 Escuchar el texto completo","🔊 전체 듣기"],
  genStory:["Generate a new story","新しい物語を作る","Crear una historia nueva","새 이야기 만들기"],
  nextPassage:["I understand this — next passage","理解できた — 次の文章へ","Lo entiendo: siguiente texto","이해했어요 — 다음 글"],
+ aiPassage:["✨ Generate a new passage with AI","✨ AIで新しい文章を作る","✨ Generar un texto nuevo con IA","✨ AI로 새 글 만들기"],
  wordsReborn:["Your words, reborn","単語が再生しました","Tus palabras renacen","단어가 다시 태어났어요"],
  checkYourself:["Check yourself","理解チェック","Comprueba lo que entendiste","이해 확인"],
  keepGoing:["Keep going","続ける","Sigue","계속하기"],
@@ -823,14 +848,16 @@ function setReadMode(mode){ // passage XOR story inside Read: never stack
  $("storyCard").style.display=mode==="story"?"block":"none";
 }
 function renderHome(){
- const p=PASSAGES[passageIdx];
+ const p=usingAi&&aiPassage?aiPassage:PASSAGES[passageIdx];
  $("homePassageName").textContent=p.name;
  const nWords=Object.keys(p.dict).length;
- $("homePassageMeta").textContent={
+ const aiTag=p.ai?L("AI-generated · ","AI生成 · ",
+  "Generado con IA · ","AI 생성 · "):"";
+ $("homePassageMeta").textContent=aiTag+({
   ja:`対象単語 ${nWords} 個 · ${p.level} · 読みながら単語をタップ`,
   es:`${nWords} palabras objetivo · ${p.level} · toca las palabras mientras lees`,
   ko:`목표 단어 ${nWords}개 · ${p.level} · 읽으면서 단어를 눌러 보세요`
- }[glossLang()]||`${nWords} target words · ${p.level} · tap words as you read`;
+ }[glossLang()]||`${nWords} target words · ${p.level} · tap words as you read`);
  $("homeBankCount").textContent=learningWords().length;
  $("homeMissedCount").textContent=learningWords().filter(b=>b.wrong).length;
  $("continueCard").style.display=hasStory?"block":"none";
@@ -898,7 +925,7 @@ function refreshSavedMarks(){
 }
 function renderPassage(){
  $("passage").innerHTML=SENTENCES.map(s=>
-  `<span class="sent" data-en="${esc(s.en)}" data-zh="${esc(s.zh)}" data-ja="${esc(s.ja||"")}" data-es="${esc(s.es||"")}" data-ko="${esc(s.ko||"")}">${tokenize(s.en)}</span>`
+  `<span class="sent" data-en="${esc(s.en)}" data-zh="${esc(s.zh||"")}" data-ja="${esc(s.ja||"")}" data-es="${esc(s.es||"")}" data-ko="${esc(s.ko||"")}">${tokenize(s.en)}</span>`
  ).join(" ");
  bindReading($("passage"),true);
 }
@@ -1271,7 +1298,7 @@ window.restoreWord=w=>{const b=bank.find(x=>x.word===w);if(!b)return;
 // word<TAB>definition for Anki import. Missing glosses export empty.
 function posOf(b){
  if(b.pos)return b.pos;
- for(const p of PASSAGES){
+ for(const p of PASSAGES.concat(aiPassage?[aiPassage]:[])){
   const d=(p.dict&&p.dict[b.word])||(p.local&&p.local[b.word]);
   if(d&&d.pos)return d.pos;}
  for(const [k,v] of defineCache)
@@ -1470,6 +1497,58 @@ async function generateStory(){
   renderedStoryId=null;hasStory=!!currentEntry;renderHome();
   setReadMode("story");showView("read");
  }finally{btns.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}}
+// AI passage: the proxy writes a fresh passage at the chosen level
+// in a random scene, with 5 target words the bank does not have yet
+// (the whole bank goes as "exclude"). It becomes the current
+// passage — gold targets auto-save on tap exactly like a preset —
+// and is kept in localStorage; sentence help has no preset
+// translation, so long-press asks the translate API as stories do.
+async function generatePassage(){
+ stopFullRead();hidePop();
+ const btns=[$("aiPassageHome"),$("aiPassageRead")];
+ const labels=btns.map(b=>b.textContent);
+ btns.forEach(b=>{b.disabled=true;
+  b.textContent=L("✨ Writing a new passage…","✨ 新しい文章を書いています…",
+   "✨ Escribiendo un texto nuevo…","✨ 새 글을 쓰고 있어요…");});
+ show(L(`Writing a new ${level} passage with 5 new target words…`,
+  `${level} レベルの新しい文章を、新しい対象単語5個で書いています…`,
+  `Escribiendo un texto nuevo de nivel ${level} con 5 palabras objetivo nuevas…`,
+  `${level} 수준의 새 글을 새 목표 단어 5개로 쓰고 있어요…`));
+ try{
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
+  const r=await fetch("/word-rebirth/api/passage",{method:"POST",
+   headers:{"Content-Type":"application/json"},signal:ctl.signal,
+   body:JSON.stringify({level:level,
+    exclude:bank.map(b=>b.word)})});
+  clearTimeout(timer);
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.title||!Array.isArray(data.sentences)
+   ||!Array.isArray(data.targets)||!data.targets.length)
+   throw new Error(data.error||("HTTP "+r.status));
+  const dict={};
+  data.targets.forEach(t=>{dict[t.word]={
+   pos:t.pos||"",sense:t.sense_en||"",zh:t.sense_zh||"",
+   ja:t.sense_ja||"",es:t.sense_es||"",ko:t.sense_ko||"",
+   locked:t.locked||"",locked_zh:t.locked_zh||"",
+   locked_ja:t.locked_ja||"",locked_es:t.locked_es||"",
+   locked_ko:t.locked_ko||""};});
+  aiPassage={name:data.title,level:data.level||level,ai:true,
+   scene:data.scene||"",dict:dict,local:{},
+   sentences:data.sentences.map(en=>({en:en})),active:true};
+  applyAiPassage();
+  setReadMode("passage");showView("read");
+  show(L(`New AI passage: ${aiPassage.name}. Tap the dotted words to save them; your word bank is untouched.`,
+   `AIの新しい文章：${aiPassage.name}。点線の単語をタップして保存してください。単語帳はそのままです。`,
+   `Texto nuevo con IA: ${aiPassage.name}. Toca las palabras con puntos para guardarlas; tu banco de palabras queda igual.`,
+   `AI 새 글: ${aiPassage.name}. 점선 단어를 눌러 저장하세요. 단어장은 그대로예요.`));
+ }catch(e){
+  show(L("Couldn't write a new passage right now ("+e.message+"). Please try again in a moment.",
+   "今は新しい文章を書けません（"+e.message+"）。少し待ってからもう一度お試しください。",
+   "No se pudo escribir un texto nuevo ahora ("+e.message+"). Inténtalo de nuevo en un momento.",
+   "지금은 새 글을 쓸 수 없어요 ("+e.message+"). 잠시 후 다시 시도해 주세요."));
+ }finally{btns.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}}
+$("aiPassageHome").onclick=generatePassage;
+$("aiPassageRead").onclick=generatePassage;
 document.querySelectorAll(".gen-btn").forEach(b=>b.onclick=generateStory);
 $("nextPassageBtn").onclick=nextPassage;
 $("listenPassage").onclick=e=>startFullRead("passage",e.currentTarget);
@@ -1514,6 +1593,9 @@ $("chooseEs").onclick=()=>setLang("es");
 $("chooseKo").onclick=()=>setLang("ko");
 LEVELS.forEach(l=>$("level"+l).onclick=()=>setLevel(l));
 applyLang();
-setPassage(passageIdx);save(); // persist normalised bank fields
+setPassage(passageIdx,true);save(); // persist normalised bank fields
+// An AI passage that was current stays current across a refresh
+// (unless the level changed since, which setLevel already handled).
+if(aiPassage&&aiPassage.active&&aiPassage.level===level)applyAiPassage();
 if(!lang)$("langOverlay").classList.add("open"); // first open: choose
 </script></body></html>
