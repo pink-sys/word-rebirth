@@ -257,6 +257,8 @@ button.small{padding:7px 12px;font-size:12.5px}
   font-family:system-ui,sans-serif;line-height:1.6}
 .lang-card .lang-choices{display:flex;flex-direction:column;gap:10px}
 .lang-card .lang-choices button{width:100%;padding:14px;font-size:15.5px}
+.site-footer{margin:38px auto 0;max-width:56ch;padding:0 12px;text-align:center;
+  color:var(--muted);font:400 13px/1.7 system-ui,sans-serif;opacity:.85}
 </style></head><body>
 <div class="wrap">
 <section class="view active" id="view-home">
@@ -334,6 +336,7 @@ button.small{padding:7px 12px;font-size:12.5px}
 <button class="ghost" id="exportAnki" data-i18n="exportAnki">Export for Anki</button></div>
 <p class="hint" data-i18n="exportHint">Export downloads your whole word bank (Learning + Graduated) — CSV for spreadsheets, or a tab-separated file Anki can import directly.</p></div>
 </section>
+<footer class="site-footer" id="siteFooter">You don't need to tell the AI what you don't know—every word you tap into its meaning will become the next story written just for you.</footer>
 </div>
 <div id="sheet" title="Tap to dismiss"></div>
 <nav id="bottomNav" aria-label="Main">
@@ -767,6 +770,12 @@ function applyLang(){
  document.documentElement.lang=mode==="zh"?"zh-CN":mode;
  document.querySelectorAll("[data-i18n]").forEach(el=>{
   const t=I18N[el.dataset.i18n];if(t)el.textContent=t[idx]||t[0];});
+ $("siteFooter").textContent={
+  zh:"你不用告诉 AI 你不知道什么——你点开的每一个词，都会成为下一个专为你写的故事。",
+  ja:"AIに、知らないことを伝える必要はありません——意味をタップして開いた単語の一つひとつが、あなたのために書かれる次の物語になります。",
+  es:"No necesitas decirle a la IA lo que no sabes: cada palabra cuyo significado toques se convertirá en la próxima historia escrita solo para ti.",
+  ko:"AI에게 모르는 것을 말할 필요는 없어요. 뜻을 눌러 확인한 모든 단어가, 오직 당신을 위해 쓰이는 다음 이야기가 될 거예요."
+ }[mode]||"You don't need to tell the AI what you don't know—every word you tap into its meaning will become the next story written just for you.";
  $("sheet").title=L("Tap to dismiss","タップして閉じる",
   "Toca para cerrar","눌러서 닫기");
  $("passageHint").textContent={
@@ -1330,7 +1339,7 @@ function exportWords(format){
  if(!rows.length)return show(L("Your word bank is empty — read a passage and tap words to add some, then export.","単語帳は空です。文章を読んで単語を追加してから書き出してください。","Tu banco de palabras está vacío: lee un texto, toca palabras para añadir algunas y luego exporta.","단어장이 비어 있어요. 글을 읽고 단어를 추가한 뒤 내보내세요."));
  if(format==="csv"){
   const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const csv="\ufeffword,pos,sense_en,sense_zh,sense_ja,sense_es,sense_ko,status,streak\n"+rows.map(r=>
+  const csv="﻿word,pos,sense_en,sense_zh,sense_ja,sense_es,sense_ko,status,streak\n"+rows.map(r=>
    [r.word,r.pos,r.sense_en,r.sense_zh,r.sense_ja,r.sense_es,r.sense_ko,r.status,r.streak].map(cell).join(",")).join("\n")+"\n";
   downloadFile("word-rebirth-words.csv",csv,"text/csv;charset=utf-8");
  }else{
@@ -1370,8 +1379,8 @@ function renderStory(text,counts,gatePassed,note,questions){
   if(first.length<=80&&!/[.!?]$/.test(first)){
    title=first;paras[0]=paras[0].slice(paras[0].indexOf("\n")+1).trim();}}
  const targets=new Set(words.map(w=>w.toLowerCase()));
- const splitSentences=t=>t.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u0001")
-  .match(/[^.!?]+(?:[.!?]+["'”’)]*)?\s*/g)?.map(x=>x.replace(/\u0001/g,".").trim())
+ const splitSentences=t=>t.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1")
+  .match(/[^.!?]+(?:[.!?]+["'”’)]*)?\s*/g)?.map(x=>x.replace(//g,".").trim())
   .filter(Boolean)||[t];
  const renderText=t=>splitSentences(t).map(sent=>
   `<span class="sent" data-en="${esc(sent)}">${tokenize(sent,targets)}</span>`).join(" ");
