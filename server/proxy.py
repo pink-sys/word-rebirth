@@ -23,22 +23,22 @@ question does not inflate the count). On failure, retry up to twice more
 Markdown the model emits (**bold**, # headings) is stripped server-side;
 the page strips again defensively.
 
-POST /api/passage  {"level": "B2", "exclude": ["charge", ...]}
--> {"title": "...", "level": "B2", "scene": "Fishing boat",
+POST /api/passage  {"level": "B2", "lang": "zh", "exclude": ["charge", ...]}
+-> {"title": "...", "level": "B2", "lang": "zh", "scene": "Fishing boat",
     "sentences": ["...", ...],
     "targets": [{"word": "...", "pos": "n.", "sense_en": "...",
-                 "sense_zh": "...", "sense_ja": "...",
-                 "sense_es": "...", "sense_ko": "...",
-                 "locked": "NOT ...", "locked_zh": "...",
-                 "locked_ja": "...", "locked_es": "...",
-                 "locked_ko": "..."} x5],
+                 "sense_zh": "...",
+                 "locked": "NOT ...", "locked_zh": "..."} x5],
     "seconds": 6.1, "attempts": 1}
 A fresh reading passage at the reader's CEFR level, in a random scene
 from the same pool, with 5 new target words (never ones already in
 the reader's word bank, sent as "exclude"). Every target must appear
-in the passage in its base form and carry five-language glosses plus
-a sense-lock note; replies that fail validation are retried (up to
-three attempts) naming the problem.
+in the passage in its base form. To keep generation fast, each target
+carries only the English gloss plus the reader's current language
+("lang": zh/ja/es/ko; "en" is English only) and the matching
+sense-lock notes; other languages are filled in later via /api/define
+when the reader switches language and taps the word. Replies that
+fail validation are retried (up to three attempts) naming the problem.
 
 POST /api/define  {"word": "budget", "sentence": "...the sentence...",
                    "lang": "zh"|"en"|"ja"|"es"|"ko"}
@@ -498,15 +498,33 @@ PASSAGE_SPECS = {
           "vocabulary, varied sentence structures including "
           "subordinate clauses",
 }
-PASSAGE_TARGET_FIELDS = ("pos", "sense_en", "sense_zh", "sense_ja",
-                         "sense_es", "sense_ko", "locked",
-                         "locked_zh", "locked_ja", "locked_es",
-                         "locked_ko")
+# Gloss language for a fresh passage: English always, plus the
+# reader's current language only. Generating all five glosses and
+# lock notes up front made the reply (and the wait) much longer;
+# switching language later backfills a word via /api/define on tap.
+PASSAGE_LANGS = {
+    "zh": ("Chinese", "简短中文释义", "中文义项锁定说明"),
+    "ja": ("Japanese", "短い日本語の意味", "日本語の意味固定の説明"),
+    "es": ("Spanish", "significado breve en español",
+           "nota de significado fijado en español"),
+    "ko": ("Korean", "짧은 한국어 뜻", "한국어 뜻 고정 설명"),
+}
 
-def _clean_passage(d, exclude):
+def _passage_fields(lang):
+    fields = ["pos", "sense_en"]
+    if lang in PASSAGE_LANGS:
+        fields.append("sense_" + lang)
+    fields.append("locked")
+    if lang in PASSAGE_LANGS:
+        fields.append("locked_" + lang)
+    return tuple(fields)
+
+def _clean_passage(d, exclude, lang="zh"):
     """Validate one model reply; return (passage, problems). The page
     trusts this shape completely (gold highlight, auto-save, locked
-    sense in five languages), so anything short of it is a retry."""
+    sense), so anything short of it is a retry. Only the fields for
+    English + the reader's language are kept, even if the model
+    volunteers the other languages."""
     problems = []
     title = strip_markdown(str(d.get("title", ""))).strip()[:80]
     sentences = [strip_markdown(str(s)).strip()
@@ -537,7 +555,7 @@ def _clean_passage(d, exclude):
             problems.append(f'target word "{word}" does not appear in '
                             "the passage in its base form")
         entry = {"word": word}
-        for f in PASSAGE_TARGET_FIELDS:
+        for f in _passage_fields(lang):
             entry[f] = strip_markdown(str(t.get(f, ""))).strip()[:160]
             if not entry[f]:
                 problems.append(f'target word "{word}" is missing '
@@ -549,17 +567,44 @@ def _clean_passage(d, exclude):
     return {"title": title, "sentences": sentences,
             "targets": targets}, problems
 
-def passage(level="B2", exclude=None):
+def passage(level="B2", exclude=None, lang="zh"):
     """Up to MAX_ATTEMPTS tries; a reply only ships when every target
-    word is new, present in the text, and fully glossed."""
+    word is new, present in the text, and glossed in English plus
+    the reader's language (English only when lang is "en")."""
     if level not in PASSAGE_SPECS:
         level = "B2"
+    if lang not in PASSAGE_LANGS and lang != "en":
+        lang = "zh"
     exclude = {str(w).strip().lower() for w in (exclude or [])
                if re.fullmatch(r"[A-Za-z][A-Za-z'-]{0,40}",
                                str(w).strip())}
     exclude = set(sorted(exclude)[:300])
     scene = pick_scene([])
     learner, _ = LEVEL_SPECS[level]
+    if lang in PASSAGE_LANGS:
+        lang_name, sense_example, locked_example = PASSAGE_LANGS[lang]
+        gloss_shape = '"sense_%s": "%s", ' % (lang, sense_example)
+        locked_shape = '"locked_%s": "%s"' % (lang, locked_example)
+        gloss_rule = ("- pos is one of n. / v. / adj. / adv. Keep "
+                      "sense_en under 12 words; "
+                      "sense_%s is a short gloss of the same "
+                      "sense in %s. Do not add glosses in "
+                      "any other language.\n" % (lang, lang_name))
+        locked_rule = ('- Each "locked" note says which sense the '
+                       "word carries here and which common other "
+                       'sense it is NOT (like "a fee, NOT '
+                       'electricity"); locked_%s says the same '
+                       "in %s.\n" % (lang, lang_name))
+    else:  # English only
+        gloss_shape = ""
+        locked_shape = ""
+        gloss_rule = ("- pos is one of n. / v. / adj. / adv. Keep "
+                      "sense_en under 12 words. English only: do not "
+                      "add glosses in any other language.\n")
+        locked_rule = ('- Each "locked" note says which sense the '
+                       "word carries here and which common other "
+                       'sense it is NOT (like "a fee, NOT '
+                       'electricity").\n')
     retry_note = ""
     total_secs = 0.0
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -573,14 +618,10 @@ def passage(level="B2", exclude=None):
             '"sentences": ["First sentence.", "Second sentence."], '
             '"targets": [{"word": "example", "pos": "n.", '
             '"sense_en": "a short simple-English meaning", '
-            '"sense_zh": "简短中文释义", "sense_ja": "短い日本語の意味", '
-            '"sense_es": "significado breve en español", '
-            '"sense_ko": "짧은 한국어 뜻", '
-            '"locked": "the sense here, NOT the other sense", '
-            '"locked_zh": "中文义项锁定说明", '
-            '"locked_ja": "日本語の意味固定の説明", '
-            '"locked_es": "nota de significado fijado en español", '
-            '"locked_ko": "한국어 뜻 고정 설명"}]}\n\n'
+            + gloss_shape +
+            '"locked": "the sense here, NOT the other sense"'
+            + (", " + locked_shape if locked_shape else "")
+            + "}]}\n\n"
             "Rules:\n"
             f"- The passage is {PASSAGE_SPECS[level]}. One sentence "
             "per entry in \"sentences\", plain text, no markdown.\n"
@@ -588,13 +629,8 @@ def passage(level="B2", exclude=None):
             f"the {level} level, each used naturally in the passage "
             "in its exact base form (the same spelling as \"word\"), "
             "each in one clear sense.\n"
-            "- pos is one of n. / v. / adj. / adv. Keep sense_en "
-            "under 12 words; the other senses are short glosses of "
-            "the same sense in that language.\n"
-            "- Each \"locked\" note says which sense the word carries "
-            "here and which common other sense it is NOT (like "
-            "\"a fee, NOT electricity\"); locked_zh/ja/es/ko say the "
-            "same in Chinese/Japanese/Spanish/Korean.\n"
+            + gloss_rule
+            + locked_rule
             + ("- Never use these words as target words (the reader "
                "already has them): "
                + ", ".join(sorted(exclude)) + ".\n" if exclude else "")
@@ -608,9 +644,10 @@ def passage(level="B2", exclude=None):
                 d = json.loads(m.group(0))
             except ValueError:
                 d = {}
-        out, problems = _clean_passage(d, exclude)
+        out, problems = _clean_passage(d, exclude, lang)
         if not problems:
-            out.update({"level": level, "scene": scene[0],
+            out.update({"level": level, "lang": lang,
+                        "scene": scene[0],
                         "seconds": round(total_secs, 1),
                         "attempts": attempt})
             return out
@@ -763,7 +800,8 @@ class H(BaseHTTPRequestHandler):
                 exclude = body.get("exclude")
                 self._send(200, passage(
                     str(body.get("level", "B2")),
-                    exclude if isinstance(exclude, list) else []))
+                    exclude if isinstance(exclude, list) else [],
+                    str(body.get("lang", "zh"))))
             elif self.path.endswith("tts"):
                 self._send_audio(tts(body.get("text", "")))
             elif self.path.endswith("translate"):

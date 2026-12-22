@@ -73,8 +73,11 @@ scheduler.
   in the story body only, and the proxy retries (up to three
   attempts) naming the missing words. AI passages are validated the
   same way: every target word must be new to the reader's bank,
-  appear in the text, and carry five-language glosses plus a
-  sense-lock note, or the reply is retried.
+  appear in the text, and carry an English gloss plus the reader's
+  current definition language (only that one, for speed; other
+  languages backfill via the define endpoint when the reader
+  switches language and taps the word) plus a sense-lock note, or
+  the reply is retried.
 
 ## Run it
 

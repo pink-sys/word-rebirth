@@ -1234,12 +1234,20 @@ async function tapWord(w,sentence,el,useLocal){
  if(locked){ // target / already-saved word: sense locked, auto-saved
   const state=entry?(entry.graduated?"graduated":"already"):"saved";
   const gm=glossLang();
-  if(["ja","es","ko"].includes(gm)&&!locked[gm]){
-   // Saved before this language existed (or a target without a
-   // preset gloss): fetch the sense once and keep it on the entry.
+  // A gloss the bank entry already has fills a target generated
+  // in another language without a network round trip.
+  if(entry)["zh","ja","es","ko"].forEach(l=>{
+   if(!locked[l]&&entry[l])locked[l]=entry[l];});
+  if(["zh","ja","es","ko"].includes(gm)&&!locked[gm]){
+   // Generated/saved in another definition language (AI passages
+   // carry English + the language current at generation time):
+   // fetch the sense once via define and write it back to the
+   // passage target and the bank entry.
    const seq=++popSeq;showLoadingPop(w,el);
    try{const d=await fetchDefine(w,sentence);locked[gm]=d[gm];
-    if(entry)entry[gm]=d[gm];}catch(e){/* English sense still shows */}
+    if(entry)entry[gm]=d[gm];
+    if(usingAi&&aiPassage&&aiPassage.dict[w]===locked)
+     persistAiPassage();}catch(e){/* English sense still shows */}
    if(seq!==popSeq)return;}
   if(!entry)bank.push({word:w,pos:locked.pos||"",sense:locked.sense,zh:locked.zh,
    ja:locked.ja||"",es:locked.es||"",ko:locked.ko||"",context:sentence,priority:1,wrong:0,known:0,streak:0,graduated:false});
@@ -1252,7 +1260,7 @@ async function tapWord(w,sentence,el,useLocal){
  const cacheKey=w+"\n"+sentence;
  let d=defineCache.get(cacheKey)||(useLocal?LOCAL[w]:null)||null;
  // Cached before this language existed: no gloss for it, so refetch.
- if(d&&["ja","es","ko"].includes(glossLang())&&!d[glossLang()])d=null;
+ if(d&&["zh","ja","es","ko"].includes(glossLang())&&!d[glossLang()])d=null;
  if(!d){
   showLoadingPop(w,el);
   try{
@@ -1269,8 +1277,8 @@ function bankGloss(b){
  const mode=glossLang();
  // Old entries may have no gloss in this language yet: fall back
  // to the English sense until the word is tapped again.
- return mode==="en"?(b.sense||""):["ja","es","ko"].includes(mode)
-  ?(b[mode]||b.sense||""):b.zh;}
+ return mode==="en"?(b.sense||""):["zh","ja","es","ko"].includes(mode)
+  ?(b[mode]||b.sense||""):(b.zh||b.sense||"");}
 function renderBank(){
  const learning=learningWords(),graduated=bank.filter(b=>b.graduated);
  $("count").textContent=`(${learning.length})`;renderHome();
@@ -1499,7 +1507,10 @@ async function generateStory(){
  }finally{btns.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}}
 // AI passage: the proxy writes a fresh passage at the chosen level
 // in a random scene, with 5 target words the bank does not have yet
-// (the whole bank goes as "exclude"). It becomes the current
+// (the whole bank goes as "exclude"). Targets carry only the English
+// gloss plus the current definition language (faster to generate);
+// switching language later backfills a word via define on tap (see
+// tapWord). It becomes the current
 // passage — gold targets auto-save on tap exactly like a preset —
 // and is kept in localStorage; sentence help has no preset
 // translation, so long-press asks the translate API as stories do.
@@ -1518,7 +1529,7 @@ async function generatePassage(){
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
   const r=await fetch("/word-rebirth/api/passage",{method:"POST",
    headers:{"Content-Type":"application/json"},signal:ctl.signal,
-   body:JSON.stringify({level:level,
+   body:JSON.stringify({level:level,lang:glossLang(),
     exclude:bank.map(b=>b.word)})});
   clearTimeout(timer);
   const data=await r.json().catch(()=>({}));
