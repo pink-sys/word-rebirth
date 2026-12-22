@@ -6,6 +6,9 @@ Tap a word while reading; it returns in a new AI story, sense locked,
 quality gate visible, every priority explained.
 Built for ForgeHacks December 2026 (AI + Education).
 
+You don't need to tell the AI what you don't know—every word you tap
+into its meaning will become the next story written just for you.
+
 **Try it:** https://yuesu-relay.duckdns.org/word-rebirth/
 
 ## The loop
